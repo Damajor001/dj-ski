@@ -1,5 +1,5 @@
-const CACHE = 'djski-v3';
-const SHELL = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'js/app.js', 'js/dj.js', 'js/engine.js', 'js/analyzer.js', 'js/audius.js', 'js/genres.js', 'js/intents.js', 'js/persona.js', 'js/gemini.js', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'djski-v4';
+const SHELL = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'js/app.js', 'js/dj.js', 'js/engine.js', 'js/analyzer.js', 'js/audius.js', 'js/genres.js', 'js/intents.js', 'js/persona.js', 'js/gemini.js', 'js/native.js', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/BricolageGrotesque-500-latin-ext.woff2', 'fonts/BricolageGrotesque-500-latin.woff2', 'fonts/BricolageGrotesque-700-latin-ext.woff2', 'fonts/BricolageGrotesque-700-latin.woff2', 'fonts/BricolageGrotesque-800-latin-ext.woff2', 'fonts/BricolageGrotesque-800-latin.woff2', 'fonts/InstrumentSans-400-latin-ext.woff2', 'fonts/InstrumentSans-400-latin.woff2', 'fonts/InstrumentSans-500-latin-ext.woff2', 'fonts/InstrumentSans-500-latin.woff2', 'fonts/InstrumentSans-600-latin-ext.woff2', 'fonts/InstrumentSans-600-latin.woff2', 'fonts/fonts.css'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

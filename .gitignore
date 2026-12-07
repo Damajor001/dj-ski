@@ -1,3 +1,8 @@
-shots/
-__pycache__/
+*.apk
 *.webm
+__pycache__/
+android-keystore/
+node_modules/
+shots/
+www/
+dist/

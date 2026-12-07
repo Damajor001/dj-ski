@@ -1,0 +1,50 @@
+name: Android APK
+# Builds the DJ.ski Android app (Capacitor) and attaches it to a GitHub release.
+# Signing: add repo secrets ANDROID_KEYSTORE_B64 (base64 of djski-release.jks) and
+# ANDROID_KEYSTORE_PASSWORD. Without them the job still builds, but the APK is unsigned.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version name, e.g. 1.0.1'
+        required: true
+        default: '1.0.1'
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - uses: android-actions/setup-android@v3
+      - name: Web assets into the app
+        run: npm ci && npm run build:www && npx cap sync android
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/djski.jks"
+            echo "DJSKI_KEYSTORE=$RUNNER_TEMP/djski.jks" >> "$GITHUB_ENV"
+            echo "DJSKI_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+          fi
+      - name: Build release APK
+        env:
+          DJSKI_VERSION_NAME: ${{ github.event.inputs.version || github.ref_name }}
+          DJSKI_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          export DJSKI_VERSION_NAME="${DJSKI_VERSION_NAME#v}"
+          cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+          ls -la app/build/outputs/apk/release/
+          cp app/build/outputs/apk/release/app-release*.apk "$GITHUB_WORKSPACE/djski.apk"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.version && format('v{0}', github.event.inputs.version) || github.ref_name }}
+          files: djski.apk

@@ -24,7 +24,7 @@ body {
     radial-gradient(90% 50% at -10% 30%, rgba(38,181,168,.16), transparent 60%);
   background-size: 22px 22px, auto, auto;
   background-attachment: fixed;
-  padding-bottom: calc(var(--dock) + env(safe-area-inset-bottom) + 12px);
+  padding-bottom: calc(var(--dock) + max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px)) + 12px);
 }
 a { color: var(--danfo); }
 button, input, textarea, select { font: inherit; color: inherit; }
@@ -34,7 +34,7 @@ button { cursor: pointer; }
 [hidden] { display: none !important; }
 
 /* top bar */
-.bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: linear-gradient(var(--night) 70%, transparent); }
+.bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: calc(10px + max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px))) 16px 10px; background: linear-gradient(var(--night) 70%, transparent); }
 .brand { display: flex; align-items: center; gap: 2px; text-decoration: none; color: var(--haze); font: 800 26px/1 var(--display); letter-spacing: -.02em; }
 .brand .dot { width: 13px; height: 13px; border-radius: 50%; margin: 9px 2px 0; background: radial-gradient(circle, var(--night) 0 18%, var(--danfo) 20% 100%); box-shadow: 0 0 0 2px rgba(247,200,30,.25); }
 .bar-actions { display: flex; gap: 8px; align-items: center; }
@@ -167,7 +167,7 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 34px; border-radius: 
 .pinned { color: var(--danfo) !important; }
 
 /* command dock */
-.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; gap: 8px; align-items: center; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(22,18,58,.92); backdrop-filter: blur(10px); border-top: 1px solid rgba(237,232,255,.1); }
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; gap: 8px; align-items: center; padding: 10px 12px calc(10px + max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px))); background: rgba(22,18,58,.92); backdrop-filter: blur(10px); border-top: 1px solid rgba(237,232,255,.1); }
 .dock input { flex: 1; min-width: 0; height: 50px; border-radius: 14px; border: 1px solid rgba(237,232,255,.2); background: var(--panel); padding: 0 14px; font-size: 16px; }
 .dock input::placeholder { color: #8f88c4; }
 .mic, .send { width: 50px; height: 50px; border-radius: 14px; border: 0; display: grid; place-items: center; flex: none; }
@@ -190,7 +190,7 @@ legend { font-weight: 700; margin-bottom: 8px; }
 .field input, .field select { height: 44px; border-radius: 10px; border: 1px solid rgba(237,232,255,.22); background: var(--night); padding: 0 12px; color: var(--haze); }
 .sheet-actions { display: flex; gap: 10px; justify-content: flex-end; }
 
-.toast { position: fixed; left: 50%; bottom: calc(var(--dock) + 20px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--haze); color: var(--ink); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; transition: .25s; pointer-events: none; z-index: 40; max-width: calc(100% - 32px); }
+.toast { position: fixed; left: 50%; bottom: calc(var(--dock) + 20px + max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px))); transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--haze); color: var(--ink); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; transition: .25s; pointer-events: none; z-index: 40; max-width: calc(100% - 32px); }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -201,3 +201,11 @@ legend { font-weight: 700; margin-bottom: 8px; }
   #booth { max-width: 860px; }
   .platter { max-width: 220px; }
 }
+
+/* Android app download card (hidden inside the app itself) */
+.get-app { display: flex; align-items: center; gap: 12px; margin: 20px 0 0; padding: 14px 16px; border-radius: 18px; text-decoration: none; color: var(--haze); background: var(--panel); border: 1px solid rgba(237,232,255,.12); }
+.get-app img { border-radius: 12px; flex: none; }
+.get-app span:not(.go) { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.get-app small { color: var(--dim); font-size: 13px; }
+.get-app .go { background: var(--danfo); color: var(--ink); font-weight: 700; padding: 8px 14px; border-radius: 999px; font-size: 14px; }
+html.native .get-app { display: none; }

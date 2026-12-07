@@ -37,6 +37,8 @@ export const LINES = {
   set: ['Your set is ready. {n} songs, ordered so the tempos flow. Let us go.', 'I got your list. {n} tracks lined up for a smooth run.'],
 };
 
+import { native } from './native.js';
+
 export class Persona {
   constructor() {
     this.enabled = true; this.talk = 1; this.voice = null; this.lastSpoke = 0; this.onDuck = null; this.extra = null; this.speaking = false;
@@ -51,12 +53,19 @@ export class Persona {
     return tpl.replace(/\{(\w+)\}/g, (_, k) => k === 'title' ? title : k === 'artist' ? artist : (v[k] ?? ''));
   }
   line(kind, v) { return this.fill(pick(LINES[kind]), v); }
-  canSpeak() { return this.enabled && this.talk > 0 && 'speechSynthesis' in window; }
+  canSpeak() { return this.enabled && this.talk > 0 && (native.hasTTS || 'speechSynthesis' in window); }
   speak(text, { force = false } = {}) {
     if (!text || !this.canSpeak()) return false;
     const now = Date.now();
     if (!force && now - this.lastSpoke < 25000) return false;
     this.lastSpoke = now;
+    if (native.hasTTS) { // Android app: the WebView has no speechSynthesis, so use the phone's TTS engine
+      this.speaking = true; this.onDuck && this.onDuck(true);
+      const end = () => { if (!this.speaking) return; this.speaking = false; this.onDuck && this.onDuck(false); };
+      native.say(text, { rate: 1.05, pitch: 0.92 }).then(end, end);
+      setTimeout(end, 15000);
+      return true;
+    }
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);

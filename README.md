@@ -2,7 +2,9 @@
 
 An AI DJ that lives in your phone. Pick a song, a genre, a mood or a playlist and DJ Ski builds a nonstop, beat-matched set. Talk to the DJ mid-mix by typing or holding the mic.
 
-Live: https://damajor001.github.io/dj-ski/
+Live: https://dj-ski.pages.dev/ (mirror: https://damajor001.github.io/dj-ski/)
+
+Android app: https://dj-ski.pages.dev/download/ (direct file: https://dj-ski.pages.dev/djski.apk)
 
 ## What it does
 - **Endless sets** from Audius: genre and mood crates (Afrobeats, Amapiano, Afro house, Hip-hop, Dancehall, R&B, House, Alté, EDM, Owambe), a song to start from, an Audius playlist, or "Surprise me".
@@ -20,3 +22,10 @@ Music is streamed from the [Audius](https://audius.co) public API. Every track b
 
 ## Dev
 Plain ES modules, no build step. Serve the folder (`python3 -m http.server`) and open it. `tests/` holds the headless Playwright checks.
+
+## Android app (Capacitor)
+The APK bundles the whole web app (`www/`), so it opens without any web host; only the music streams need the internet (api.audius.co and its storage nodes).
+- `npm ci && npm run build:www && npx cap sync android` then `cd android && ./gradlew assembleRelease`.
+- Native extras (`js/native.js`, no-ops on the web): Android speech recognizer for voice commands, Android text-to-speech for DJ Ski's voice, keep-screen-on while a set plays, a media-playback foreground service (`DjPlaybackService`) so the mix keeps going with the screen off, and saving recorded mixes to Documents/DJski with a share sheet.
+- Release signing reads `android-keystore/keystore.properties` locally (not in git) or `DJSKI_KEYSTORE` / `DJSKI_KEYSTORE_PASSWORD` in CI. Keep the same key for every update.
+- `.github/workflows/android.yml` builds the APK on a `v*` tag or manual run and attaches it to a release (add repo secrets `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASSWORD` so CI signs with the same key).

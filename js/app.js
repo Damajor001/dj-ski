@@ -3,6 +3,7 @@ import { DJ } from './dj.js';
 import { GENRES, MOODS } from './genres.js';
 import { parseIntents, splitList } from './intents.js';
 import { gemini, geminiIntents } from './gemini.js';
+import { native } from './native.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -109,7 +110,21 @@ async function command(text) {
 // ---------- voice (push to talk) ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, listening = false, pressT = 0, heard = '';
+const micOn = on => { listening = on; $('#micBtn').classList.toggle('listening', on); dj.engine && dj.engine.duckFor(on); };
+// Android app: the WebView has no webkitSpeechRecognition, so use the phone's own speech recognizer.
+async function startNativeListen() {
+  if (listening) return;
+  micOn(true); heard = '';
+  const ok = await native.listen({
+    lang: 'en-NG',
+    onText: t => { heard = t; $('#cmd').value = t; },
+    onEnd: t => { micOn(false); const v = (t || heard).trim(); if (v) { $('#cmd').value = ''; command(v); } },
+    onError: e => { micOn(false); if (e === 'not-allowed') toast('Allow the microphone to talk to DJ Ski.'); else if (e === 'unavailable') toast('No speech recognizer on this phone. Install or enable Google voice typing, or type your request.'); },
+  });
+  if (!ok) micOn(false);
+}
 function startListen() {
+  if (native.isNative) { startNativeListen(); return; }
   if (!SR) { toast('Voice commands need Chrome. Type your request instead.'); return; }
   if (listening) return;
   rec = new SR(); rec.lang = 'en-NG'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
@@ -119,7 +134,7 @@ function startListen() {
   rec.onend = () => { listening = false; $('#micBtn').classList.remove('listening'); dj.engine && dj.engine.duckFor(false); const v = heard.trim(); if (v) { $('#cmd').value = ''; command(v); } };
   try { rec.start(); listening = true; $('#micBtn').classList.add('listening'); dj.engine && dj.engine.duckFor(true); } catch (e) { listening = false; }
 }
-function stopListen() { if (rec && listening) try { rec.stop(); } catch (e) {} }
+function stopListen() { if (native.isNative) { if (listening) native.stopListening(); return; } if (rec && listening) try { rec.stop(); } catch (e) {} }
 const mic = $('#micBtn');
 mic.addEventListener('pointerdown', e => { e.preventDefault(); pressT = Date.now(); if (listening) { stopListen(); return; } startListen(); });
 mic.addEventListener('pointerup', () => { if (Date.now() - pressT > 450) stopListen(); }); // hold = push-to-talk; short tap = listen until you pause
@@ -221,8 +236,10 @@ $('#recBtn').addEventListener('click', () => {
   recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
   recorder.onstop = () => {
     const blob = new Blob(chunks, { type: mime }); const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-    a.href = url; a.download = `djski-mix-${stamp}.${mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm'}`; document.body.appendChild(a); a.click(); a.remove();
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    const fname = `djski-mix-${stamp}.${mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm'}`;
+    if (native.isNative) native.saveBlob(blob, fname).then(u => toast(u ? 'Mix saved to Documents/DJski.' : 'Could not save the mix.')).catch(() => toast('Could not save the mix.'));
+    else { const a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); }
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     $('#recBtn').setAttribute('aria-pressed', 'false'); $('#recBtn').querySelector('span').textContent = 'Record mix';
     const list = dj.history.slice(-30).map(t => `${t.artist} - ${t.title}`).join('; ');
@@ -262,7 +279,7 @@ if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschang
 let deferred = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#installBtn').hidden = false; });
 $('#installBtn').addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('#installBtn').hidden = true; });
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && !window.Capacitor) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && dj.engine) dj.engine.resume(); });
 if ('mediaSession' in navigator) {
   try {
@@ -270,4 +287,15 @@ if ('mediaSession' in navigator) {
     navigator.mediaSession.setActionHandler('pause', () => dj.running && dj.pause(true));
     navigator.mediaSession.setActionHandler('play', () => dj.running && dj.pause(false));
   } catch (e) {}
+}
+
+// ---------- Android app: keep the screen on and the mix alive in the background while a set plays ----------
+if (native.isNative) {
+  document.documentElement.classList.add('native');
+  let lastTitle = '';
+  setInterval(() => {
+    const on = !!(dj.running && !dj.paused && dj.A && dj.A.track);
+    const t = on ? `${dj.A.track.title} · ${dj.A.track.artist}` : '';
+    if (on !== !!lastTitle || t !== lastTitle) { native.setPlaying(on, t); lastTitle = t; }
+  }, 2000);
 }

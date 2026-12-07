@@ -1,0 +1,20 @@
+{
+  "appId": "com.skiii.djski",
+  "appName": "DJ.ski",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#16123A",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SystemBars": { "style": "DARK", "insetsHandling": "css" },
+    "SplashScreen": {
+      "launchShowDuration": 900,
+      "launchAutoHide": true,
+      "backgroundColor": "#16123A",
+      "androidScaleType": "CENTER_INSIDE",
+      "showSpinner": false
+    }
+  }
+}
