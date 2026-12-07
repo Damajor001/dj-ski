@@ -11,6 +11,9 @@ export const prefs = {
 let ytDown = 0; // time YouTube last failed (quota or network); retry after 10 min
 const ytOk = () => prefs.youtube && Date.now() - ytDown > 600000;
 export const status = { lastError: null };
+// YouTube refused to play several songs in a row (on some networks it asks for a bot check): rest it a while.
+export function pauseYouTube(ms = 15 * 60000) { ytDown = Date.now() - 600000 + ms; status.lastError = 'playback'; }
+export const youTubeOn = () => ytOk();
 
 const memo = new Map();
 async function api(path, params = {}) {
@@ -31,6 +34,7 @@ async function api(path, params = {}) {
 function ytFail(e) { ytDown = Date.now(); status.lastError = e.quota ? 'quota' : 'network'; }
 
 const bad = new Set(JSON.parse(localStorage.getItem('djski.badyt') || '[]'));
+// only for removed or broken videos, not for refusals that can be temporary
 export function markBad(track) { if (track && track.ytId) { bad.add(track.ytId); localStorage.setItem('djski.badyt', JSON.stringify([...bad].slice(-300))); } }
 const good = t => t && !(t.ytId && bad.has(t.ytId));
 

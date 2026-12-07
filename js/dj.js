@@ -112,13 +112,15 @@ export class DJ {
     if (!this.running || sid !== this.session) { if (d.track === track) d.stop(); return; }
     if (!ok) {
       this.log('sys', `"${track.title}" would not play${d.lastError ? ' (' + d.lastError + ')' : ''}. Trying another.`);
-      if ([2, 100, 101, 150].includes(d.lastErrorCode)) S.markBad(track); this.played.add(track.id); d.stop();
+      if ([2, 100].includes(d.lastErrorCode)) S.markBad(track); this.played.add(track.id); d.stop();
+      if (track.source === 'youtube') await this.ytFailed();
       let n = this.queue.length ? this.queue.shift().track : null;
       if (!n) { await this.refillPool(true); n = this.pickNext(null); }
       this.emit('queue');
-      if (n && tries < 4) return this.playFirst(n, tries + 1);
+      if (n && tries < 7) return this.playFirst(n, tries + 1);
       this.say('Those songs would not play here. Try another request.', { force: true }); return;
     }
+    if (d.kind === 'yt') this._ytFails = 0;
     if (d.kind !== 'yt') { try { d.el.currentTime = Math.max(0, (info.audioStart || 0) - 0.05); } catch (e) {} }
     d.setGain(1, 0, 0.6);
     if (d.kind !== 'yt' && this.engine.webaudio && info.bpm) this.engine.setEchoTime(info.bpm);
@@ -154,7 +156,7 @@ export class DJ {
         const jobs = keys.map(k => S.crate(k).then(r => r.map(t => ({ ...t, _g: k }))));
         if (this.seedArtist && !this._artistDug) { this._artistDug = true; jobs.push(S.searchYouTube(this.seedArtist, 15).then(r => r.map(t => ({ ...t, _g: keys[0] })))); }
         res = (await Promise.all(jobs)).flat();
-        if (!res.length && S.status.lastError) this.log('sys', S.status.lastError === 'quota' ? 'YouTube search is resting for today (free daily limit). Playing from Audius instead.' : 'YouTube did not answer. Playing from Audius for now.');
+        if (!res.length && S.status.lastError && S.status.lastError !== 'playback' && Date.now() - (this._ytNote || 0) > 300000 && (this._ytNote = Date.now())) this.log('sys', S.status.lastError === 'quota' ? 'YouTube search is resting for today (free daily limit). Playing from Audius instead.' : 'YouTube did not answer. Playing from Audius for now.');
       }
       if (res.length < 8) res = res.concat(await this.audiusDig());
       const seen = new Set(this.pool.map(t => t.id)), skeys = new Set(this.pool.map(t => A.songKey(t)));
@@ -318,8 +320,11 @@ export class DJ {
       if (q !== this.queue[0] || d !== this.B) { if (d.track === q.track && d !== this.A) d.stop(); return; }
       if (!ok) {
         this.log('sys', `"${q.track.title}" would not play${d.lastError ? ' (' + d.lastError + ')' : ''}. Pulling another.`);
-        if ([2, 100, 101, 150].includes(d.lastErrorCode)) S.markBad(q.track); this.queue.shift(); this.played.add(q.track.id); d.stop(); this.emit('queue'); this.fillQueue(); return;
+        if ([2, 100].includes(d.lastErrorCode)) S.markBad(q.track); this.queue.shift(); this.played.add(q.track.id); d.stop(); this.emit('queue');
+        if (q.track.source === 'youtube') await this.ytFailed();
+        this.fillQueue(); return;
       }
+      if (d.kind === 'yt') this._ytFails = 0;
       if (d.kind !== 'yt' && q.info.bpm) {
         d.cueAt = Math.max(q.info.firstBeat || 0, (q.info.audioStart || 0));
         const spb = 60 / q.info.bpm;
@@ -481,8 +486,21 @@ export class DJ {
   ytError(deck, why) {
     if (deck !== this.A || !deck.track || this.trans) return;
     this.log('sys', `YouTube stopped "${deck.track.title}" (${why}). Moving on.`);
-    S.markBad(deck.track);
-    this.forceNext();
+    this.ytFailed().then(() => this.forceNext());
+  }
+
+  // Several YouTube songs refused in a row: YouTube is blocking this connection for now
+  // (it can ask for a bot check). Switch to Audius and phone songs instead of stalling.
+  async ytFailed() {
+    this._ytFails = (this._ytFails || 0) + 1;
+    if (this._ytFails < 3 || !S.youTubeOn()) return;
+    S.pauseYouTube();
+    this.say('YouTube is not letting me play here right now, so I am switching to Audius. Request a song again in a few minutes.', { force: true });
+    this.queue = this.queue.filter(q => q.track.source !== 'youtube');
+    this.pool = this.pool.filter(t => t.source !== 'youtube');
+    if (this.B.track && this.B.kind === 'yt' && !this.trans) this.B.stop();
+    this.emit('queue');
+    await this.refillPool(true);
   }
 
   vol() { return this.engine.volume ?? 0.9; }

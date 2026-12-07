@@ -79,7 +79,7 @@ export class YTDeck {
         if (!this.want) { p.pauseVideo(); p.seekTo(start, true); }
         this.loaded = true; finish(true);
       };
-      const to = setTimeout(() => { if (!(this.state === 1 || this.state === 2 || this.state === 5)) this.lastError = 'it took too long to load'; this.loaded = this.state === 1 || this.state === 2 || this.state === 5; if (this.loaded && !this.want) { try { p.pauseVideo(); } catch (e) {} } finish(this.loaded); }, 25000);
+      const to = setTimeout(() => { if (!(this.state === 1 || this.state === 2 || this.state === 5)) this.lastError = 'it took too long to load'; this.loaded = this.state === 1 || this.state === 2 || this.state === 5; if (this.loaded && !this.want) { try { p.pauseVideo(); } catch (e) {} } finish(this.loaded); }, 20000);
       try { p.mute(); p.setVolume(0); p.loadVideoById({ videoId: track.ytId, startSeconds: start }); } catch (e) { finish(false); }
     });
   }

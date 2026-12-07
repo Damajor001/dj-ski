@@ -193,6 +193,15 @@ async function crate(env, name, region) {
   });
 }
 
+const YT_TEST = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>yt test</title></head><body style="font:16px sans-serif">
+<h1>YouTube embed test</h1><div id="a"></div><div id="b"></div><div id="c"></div><pre id="log"></pre>
+<script>
+const L=m=>{document.getElementById('log').textContent+=new Date().toISOString().slice(11,19)+' '+m+'\\n'};
+const ids={a:'jNQXAC9IVRw',b:'T4G5uTd72EM',c:'421w1j87fEM'};
+var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
+function onYouTubeIframeAPIReady(){for(const k in ids){const p=new YT.Player(k,{width:320,height:200,videoId:ids[k],playerVars:{playsinline:1,origin:location.origin},events:{onReady:e=>{L(k+' ready');e.target.mute();e.target.playVideo()},onStateChange:e=>L(k+' state '+e.data+' t='+e.target.getCurrentTime().toFixed(1)),onError:e=>L(k+' ERROR '+e.data)}});}}
+</script></body></html>`;
+
 export default {
   async fetch(req, env, ctx) {
     const origin = req.headers.get('Origin') || '';
@@ -202,6 +211,7 @@ export default {
     const max = Math.min(25, +url.searchParams.get('max') || 12);
     try {
       switch (url.pathname) {
+        case '/yt-test': return new Response(YT_TEST, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
         case '/':
         case '/health': {
           const used = env.KV ? +(await env.KV.get('units:' + new Date().toISOString().slice(0, 10))) || 0 : null;
