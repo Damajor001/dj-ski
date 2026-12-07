@@ -1,5 +1,6 @@
 name: Android APK
-# Builds the DJ.ski Android app (Capacitor) and attaches it to a GitHub release.
+# Builds the DJ.ski Android app (Capacitor) on demand (Actions > Android APK > Run workflow).
+# ubuntu-latest already ships the Android SDK. Signed builds go to a GitHub release; unsigned ones only to an artifact.
 # Signing: add repo secrets ANDROID_KEYSTORE_B64 (base64 of djski-release.jks) and
 # ANDROID_KEYSTORE_PASSWORD. Without them the job still builds, but the APK is unsigned.
 on:
@@ -9,8 +10,6 @@ on:
         description: 'Version name, e.g. 1.0.1'
         required: true
         default: '1.0.1'
-  push:
-    tags: ['v*']
 permissions:
   contents: write
 jobs:
@@ -22,7 +21,6 @@ jobs:
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21, cache: gradle }
-      - uses: android-actions/setup-android@v3
       - name: Web assets into the app
         run: npm ci && npm run build:www && npx cap sync android
       - name: Signing key
@@ -37,14 +35,16 @@ jobs:
           fi
       - name: Build release APK
         env:
-          DJSKI_VERSION_NAME: ${{ github.event.inputs.version || github.ref_name }}
+          DJSKI_VERSION_NAME: ${{ github.event.inputs.version }}
           DJSKI_VERSION_CODE: ${{ github.run_number }}
         run: |
-          export DJSKI_VERSION_NAME="${DJSKI_VERSION_NAME#v}"
           cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
           ls -la app/build/outputs/apk/release/
           cp app/build/outputs/apk/release/app-release*.apk "$GITHUB_WORKSPACE/djski.apk"
-      - uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
+        with: { name: djski-apk, path: djski.apk }
+      - if: env.DJSKI_KEYSTORE != ''
+        uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.version && format('v{0}', github.event.inputs.version) || github.ref_name }}
+          tag_name: v${{ github.event.inputs.version }}
           files: djski.apk

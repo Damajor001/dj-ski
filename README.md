@@ -28,4 +28,4 @@ The APK bundles the whole web app (`www/`), so it opens without any web host; on
 - `npm ci && npm run build:www && npx cap sync android` then `cd android && ./gradlew assembleRelease`.
 - Native extras (`js/native.js`, no-ops on the web): Android speech recognizer for voice commands, Android text-to-speech for DJ Ski's voice, keep-screen-on while a set plays, a media-playback foreground service (`DjPlaybackService`) so the mix keeps going with the screen off, and saving recorded mixes to Documents/DJski with a share sheet.
 - Release signing reads `android-keystore/keystore.properties` locally (not in git) or `DJSKI_KEYSTORE` / `DJSKI_KEYSTORE_PASSWORD` in CI. Keep the same key for every update.
-- `.github/workflows/android.yml` builds the APK on a `v*` tag or manual run and attaches it to a release (add repo secrets `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASSWORD` so CI signs with the same key).
+- `.github/workflows/android.yml` builds the APK on a manual run and uploads it as an artifact, and to a release when signed (add repo secrets `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASSWORD` so CI signs with the same key).
