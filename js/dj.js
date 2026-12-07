@@ -22,8 +22,8 @@ export class DJ {
     this.mode = 'auto'; this.lastFetch = 0; this.fetching = null;
     this.persona.onDuck = on => this.engine && this.engine.duckFor(on);
   }
-  get A() { return this.engine.decks[this.cur]; }
-  get B() { return this.engine.decks[1 - this.cur]; }
+  get A() { return this.engine ? this.engine.decks[this.cur] : null; }
+  get B() { return this.engine ? this.engine.decks[1 - this.cur] : null; }
   log(who, text) { this.emit('log', { who, text, at: Date.now() }); }
   say(text, opts) { this.log('dj', text); this.persona.speak(text, opts); }
   status() {
@@ -392,6 +392,7 @@ export class DJ {
 
   // ---------- commands ----------
   async handle(intents, raw) {
+    this.ensureEngine();
     const P = this.persona; let acked = false;
     const ack = (text, force = true) => { acked = true; this.say(text, { force }); };
     for (const it of intents) {
@@ -461,6 +462,7 @@ export class DJ {
   }
 
   async mixThese(songs) {
+    this.ensureEngine(); this.running = true;
     this.log('sys', `Finding ${songs.length} songs on Audius...`);
     const found = [], missing = [];
     for (const s of songs) { const t = await A.findSong(s).catch(() => null); if (t) found.push(t); else missing.push(s); }

@@ -92,7 +92,7 @@ async function command(text) {
     const t = dj.A?.track; intents = (await geminiIntents(text, t ? `${t.title} by ${t.artist}, ${Math.round(dj.A.info?.bpm || 0)} BPM, genre ${dj.genre}, energy ${Math.round(dj.energy * 100)}%` : 'nothing')) || [];
   }
   if (!dj.running) {
-    showBooth();
+    showBooth(); dj.ensureEngine();
     const g = intents.find(i => i.type === 'genre'), m = intents.find(i => i.type === 'mood'), q = intents.find(i => i.type === 'queue'), s = intents.find(i => i.type === 'set');
     if (s) return dj.mixThese(s.songs);
     if (q) { const t = await A.findSong(q.query); if (t) return dj.start({ type: 'track', track: t }); logLine('dj', `I could not find ${q.query} on Audius.`); return; }
