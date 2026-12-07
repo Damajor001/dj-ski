@@ -47,7 +47,7 @@ export class Persona {
   }
   fill(tpl, v = {}) {
     let title = clean(v.title); const artist = clean(v.artist);
-    if (artist && title.toLowerCase().startsWith(artist.toLowerCase())) title = title.slice(artist.length).replace(/^[\s\-–:]+/, '') || title;
+    if (artist) { const m = title.match(new RegExp('^' + artist.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[-–:]\\s*(.+)$', 'i')); if (m) title = m[1]; }
     return tpl.replace(/\{(\w+)\}/g, (_, k) => k === 'title' ? title : k === 'artist' ? artist : (v[k] ?? ''));
   }
   line(kind, v) { return this.fill(pick(LINES[kind]), v); }

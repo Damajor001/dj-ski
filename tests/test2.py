@@ -12,6 +12,8 @@ async def main():
         page = await ctx.new_page()
         errs = []
         page.on('console', lambda m: errs.append(f'{m.type}: {m.text}') if m.type == 'error' else None)
+        page.on('response', lambda r: errs.append(f'HTTP {r.status} {r.url[:110]}') if r.status >= 400 else None)
+        page.on('requestfailed', lambda r: errs.append(f'FAILED {r.failure} {r.url[:110]}'))
         page.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
         await page.goto(URL, wait_until='networkidle')
         await page.click(f'[data-genre={GENRE}]')
