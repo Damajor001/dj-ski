@@ -68,6 +68,11 @@ export function parseIntents(raw) {
   const t0 = t;
   t = q0 ? t.replace(q0.query.toLowerCase(), ' ') : t;
 
+  // Mix now / mix style
+  if (/\b(mix (it )?now|mix am now|blend (it )?now|bring (it|am|the next one) in( now)?|drop the next|next blend now)\b/.test(t)) push('mixnow');
+  if (/\b(long (blends?|mixes?)|blend longer|smoother mixes)\b/.test(t)) push('mixstyle', { style: 'long' });
+  if (/\b(quick cuts?|cut (it )?quick(er)?|faster (mixes|cuts))\b/.test(t)) push('mixstyle', { style: 'quick' });
+  if (/\b(full songs?|play (the )?(whole|full) songs?|don'?t cut (the )?songs?)\b/.test(t)) push('mixstyle', { style: 'full' });
   // Transport
   if ((/\bskip\b|^(next|next one|next song|next track)[.!]*$|\bnext (song|track|one),? (please|abeg)\b|\bchange (it|this|the song|am)\b|\bi don'?t like (this|it)\b|\bswitch (it|this) up\b|\bmove on\b/.test(t)) && !out.some(i => i.type === 'queue')) push('skip');
   if (/\b(run it back|rewind|pull ?up|wheel it|from the top|play (it|that|this) again|replay|one more time|again)\b/.test(t)) push('runback');
@@ -96,8 +101,7 @@ export function parseIntents(raw) {
   if (/\b(mute)\b/.test(t)) push('volume', { set: 0 });
 
   // Blend style
-  if (/\b(longer (blends?|mixes?|transitions?)|blend (it )?longer|smoother|long mix|extended)\b/.test(t)) push('blend', { bars: +1 });
-  if (/\b(shorter (blends?|mixes?|transitions?)|quick (cuts?|mixes?)|faster (mixes?|transitions?)|cut quicker)\b/.test(t)) push('blend', { bars: -1 });
+
   if (/\b(echo out|echo it out|echo)\b/.test(t)) push('style', { style: 'echo' });
   if (/\b(filter|sweep)\b/.test(t)) push('style', { style: 'filter' });
 

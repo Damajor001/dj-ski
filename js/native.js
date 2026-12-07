@@ -62,15 +62,24 @@ async function say(text, { rate = 1.05, pitch = 0.92, lang = 'en-NG' } = {}) {
 }
 async function hush() { try { TTS && await TTS.stop(); } catch (e) {} }
 
-// ---------- playing state: screen on + background playback service ----------
-let playingNow = false;
-async function setPlaying(on, title = '') {
-  if (!isNative) return;
-  if (on === playingNow && !title) return;
-  const changed = on !== playingNow; playingNow = on;
-  try { if (changed && Awake) await (on ? Awake.keepAwake() : Awake.allowSleep()); } catch (e) {}
-  try { if (Playback) await (on ? Playback.start({ title: title || 'DJ Ski is mixing' }) : (changed ? Playback.stop() : null)); } catch (e) {}
+// ---------- background playback service + lock-screen / notification controls ----------
+// media({title, artist, art, playing, duration, position}) shows the controls; media(null) removes them.
+let started = false, lastKey = '';
+async function media(m) {
+  if (!isNative || !Playback) return;
+  try {
+    if (!m) { if (started) { started = false; lastKey = ''; await Playback.stop(); } return; }
+    const key = [m.title, m.artist, m.art, m.playing, Math.round((m.position || 0) / 5)].join('|');
+    if (key === lastKey) return; lastKey = key;
+    if (!started) { started = true; await Playback.start(m); } else await Playback.update(m);
+  } catch (e) {}
 }
+// Media buttons on the lock screen / notification: onControl({action: play|pause|next|prev|seek, position})
+function onControl(fn) { if (Playback && Playback.addListener) Playback.addListener('control', fn); }
+// Keep the screen on only while the app is open and playing (the service keeps sound going with it off).
+let awake = false;
+async function keepAwake(on) { if (!Awake || on === awake) return; awake = on; try { await (on ? Awake.keepAwake() : Awake.allowSleep()); } catch (e) {} }
+async function setPlaying(on, title = '') { return media(on ? { title: title || 'DJ.ski', artist: '', playing: true } : null); }
 
 // ---------- saving a recorded mix ----------
 const blobToB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
@@ -84,4 +93,4 @@ async function saveBlob(blob, name) {
   return uri;
 }
 
-export const native = { isNative, listen, stopListening, srAvailable, say, hush, hasTTS: !!TTS, setPlaying, saveBlob };
+export const native = { isNative, listen, stopListening, srAvailable, say, hush, hasTTS: !!TTS, setPlaying, media, onControl, keepAwake, saveBlob };

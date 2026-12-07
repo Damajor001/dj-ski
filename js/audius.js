@@ -38,14 +38,21 @@ export function songKey(t) {
   return (t.title || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^a-z0-9\u00c0-\u024f ]+/g, ' ').split(/\s+/).filter(w => w && !STOP.has(w)).sort().join(' ');
 }
 
+const S_norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 export function normalize(t) {
   if (!t || !t.id) return null;
   const art = t.artwork || {};
+  // Many uploads are named "Artist - Title" or "Artist-Title-(site.com)": show the real artist and title.
+  let title = cleanTitle(t.title), artist = (t.user && t.user.name || 'Unknown artist').trim();
+  if (!/\s/.test(title) && /[-_]/.test(title)) title = title.replace(/[-_]+/g, ' ').trim();
+  const m = title.match(/^(.{2,40}?)\s+[-–—]\s+(.{2,})$/);
+  if (m && !(t.user && t.user.is_verified && S_norm(m[2]) === S_norm(artist))) { artist = m[1].trim(); title = m[2].trim(); }
   return {
     id: t.id,
     source: 'audius',
-    title: cleanTitle(t.title),
-    artist: (t.user && t.user.name || 'Unknown artist').trim(),
+    title,
+    artist,
+    uploader: t.user && t.user.name,
     handle: t.user && t.user.handle,
     genre: t.genre || '',
     mood: t.mood || '',

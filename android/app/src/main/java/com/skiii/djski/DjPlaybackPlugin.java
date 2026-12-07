@@ -13,14 +13,24 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
-/** Starts/stops a media-playback foreground service so Android keeps the mix playing with the screen off. */
+/** Bridge to DjPlaybackService: background playback + lock-screen and notification media controls. */
 @CapacitorPlugin(
     name = "DjPlayback",
     permissions = { @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }) }
 )
 public class DjPlaybackPlugin extends Plugin {
-
+    private static DjPlaybackPlugin instance;
     private boolean askedNotifications = false;
+
+    @Override
+    public void load() { instance = this; }
+
+    /** Called by the service when a media button is pressed. */
+    static void control(String action, long posMs) {
+        DjPlaybackPlugin p = instance; if (p == null) return;
+        JSObject d = new JSObject(); d.put("action", action); if (posMs >= 0) d.put("position", posMs / 1000.0);
+        p.notifyListeners("control", d);
+    }
 
     @PluginMethod
     public void start(PluginCall call) {
@@ -29,18 +39,25 @@ public class DjPlaybackPlugin extends Plugin {
             requestPermissionForAlias("notifications", call, "afterNotifications");
             return;
         }
-        startService(call);
+        send(call);
     }
+
+    @PluginMethod
+    public void update(PluginCall call) { send(call); }
 
     @PermissionCallback
-    private void afterNotifications(PluginCall call) {
-        startService(call); // the service runs either way; the permission only makes its notification visible
-    }
+    private void afterNotifications(PluginCall call) { send(call); } // runs either way; the permission only makes the controls visible
 
-    private void startService(PluginCall call) {
+    private void send(PluginCall call) {
         try {
-            Intent i = new Intent(getContext(), DjPlaybackService.class);
-            i.putExtra("title", call.getString("title", "DJ Ski is mixing"));
+            Intent i = new Intent(getContext(), DjPlaybackService.class).setAction(DjPlaybackService.ACTION_UPDATE);
+            i.putExtra("title", call.getString("title", "DJ.ski"));
+            i.putExtra("artist", call.getString("artist", ""));
+            if (call.getString("art") != null) i.putExtra("art", call.getString("art"));
+            i.putExtra("playing", call.getBoolean("playing", true));
+            Double dur = call.getDouble("duration"), pos = call.getDouble("position");
+            if (dur != null) i.putExtra("duration", (long) (dur * 1000));
+            if (pos != null) i.putExtra("position", (long) (pos * 1000));
             ContextCompat.startForegroundService(getContext(), i);
             call.resolve();
         } catch (Exception e) {

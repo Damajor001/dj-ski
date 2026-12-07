@@ -1,0 +1,401 @@
+[
+ {
+  "q": "Wizkid Essence",
+  "count": 23,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "Justin Bieber - ESSENCE",
+   "Chris Brown - Call Me Every Day",
+   "Tiwa Savage Ft. Wizkid & Spellz - Ma Lo"
+  ],
+  "error": null
+ },
+ {
+  "q": "Davido Unavailable",
+  "count": 21,
+  "hit": true,
+  "rank": 2,
+  "artistSongs": null,
+  "top": [
+   "Davido - FEEL",
+   "Davido - UNAVAILABLE (Sean Paul & DING DONG Remix)",
+   "Davido - UNAVAILABLE (Latto Remix)"
+  ],
+  "error": null
+ },
+ {
+  "q": "Olamide Science Student",
+  "count": 23,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "Olamide - Science Student",
+   "Olamide - Science Student",
+   "Olamide - Motigbana"
+  ],
+  "error": null
+ },
+ {
+  "q": "Seyi Vibez Chance",
+  "count": 24,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "Seyi Vibez - Chance (Na Ham)",
+   "Seyi Vibez - SHAOLIN",
+   "Seyi Vibez - Cana"
+  ],
+  "error": null
+ },
+ {
+  "q": "Shallipopi Elon Musk",
+  "count": 24,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "The Hit Maker - Elon Musk (Amapiano Transmission)",
+   "Release - Elon Musk",
+   "Shallipopi - Elon Musk (feat. Fireboy DML) (Remix)"
+  ],
+  "error": null
+ },
+ {
+  "q": "Ayra Starr Rush",
+  "count": 19,
+  "hit": true,
+  "rank": 3,
+  "artistSongs": null,
+  "top": [
+   "Ayra Starr - Who\u2019s Dat Girl",
+   "Ayra Starr - Commas",
+   "Ayra Starr - Rush (Sped Up)"
+  ],
+  "error": null
+ },
+ {
+  "q": "Tems Free Mind",
+  "count": 21,
+  "hit": true,
+  "rank": 2,
+  "artistSongs": null,
+  "top": [
+   "Future - WAIT FOR U",
+   "A+ \u6b4c\u8a5e\u7ffb\u8b6f - Tems -Free Mind Lyrics \u548c\u8a33 + \u4e2d\u6587",
+   "Luhh Dyl - Free Mind"
+  ],
+  "error": null
+ },
+ {
+  "q": "Kizz Daniel Buga",
+  "count": 21,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "Kizz Daniel - Buga (Lo Lo Lo)",
+   "Kizz Daniel - Cough",
+   "Kizz Daniel - Buga (Lo Lo Lo) feat. Tekno"
+  ],
+  "error": null
+ },
+ {
+  "q": "Fireboy DML Peru",
+  "count": 23,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "Fireboy DML - Peru",
+   "Fireboy DML, Ed Sheeran - Peru",
+   "Fireboy DML - Peru"
+  ],
+  "error": null
+ },
+ {
+  "q": "Omah Lay Godly",
+  "count": 25,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "Omah Lay - Godly",
+   "Omah Lay - Godly",
+   "Omah Lay - Bad Influence"
+  ],
+  "error": null
+ },
+ {
+  "q": "Portable Zazoo Zehh",
+  "count": 23,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "Poco Lee - ZaZoo Zehh",
+   "Release - Zazoo Zehh",
+   "Hype Afro Lyrics - Portable Ft. Poco Lee Ft Olamide- ZAZOO ZEHH"
+  ],
+  "error": null
+ },
+ {
+  "q": "Zinoleesky Kilofeshe",
+  "count": 22,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "Zinoleesky - Kilofeshe",
+   "Zinoleesky - Gone Far",
+   "Zinoleesky - Personal"
+  ],
+  "error": null
+ },
+ {
+  "q": "Kabza De Small Khusela",
+  "count": 0,
+  "hit": false,
+  "rank": null,
+  "artistSongs": null,
+  "top": [],
+  "error": "{\"error\":\"upstream\",\"message\":\"KV PUT failed: 429 Too Many Requests\"}"
+ },
+ {
+  "q": "Tyla Water",
+  "count": 0,
+  "hit": false,
+  "rank": null,
+  "artistSongs": null,
+  "top": [],
+  "error": "{\"error\":\"upstream\",\"message\":\"KV PUT failed: 429 Too Many Requests\"}"
+ },
+ {
+  "q": "Black Sherif Kwaku the Traveller",
+  "count": 0,
+  "hit": false,
+  "rank": null,
+  "artistSongs": null,
+  "top": [],
+  "error": "{\"error\":\"upstream\",\"message\":\"KV PUT failed: 429 Too Many Requests\"}"
+ },
+ {
+  "q": "Rema Calm Down",
+  "count": 18,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "Rema & Selena Gomez - Calm Down",
+   "Rema - Calm Down",
+   "Ps - Baby Calm Down"
+  ],
+  "error": null
+ },
+ {
+  "q": "Asake Lonely at the Top",
+  "count": 0,
+  "hit": false,
+  "rank": null,
+  "artistSongs": null,
+  "top": [],
+  "error": "{\"error\":\"upstream\",\"message\":\"KV PUT failed: 429 Too Many Requests\"}"
+ },
+ {
+  "q": "Burna Boy Last Last",
+  "count": 23,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "Burna Boy - Last Last",
+   "Burna Boy - 23",
+   "Burna Boy - Bank On It"
+  ],
+  "error": null
+ },
+ {
+  "q": "P-Square Personally",
+  "count": 0,
+  "hit": false,
+  "rank": null,
+  "artistSongs": null,
+  "top": [],
+  "error": "{\"error\":\"upstream\",\"message\":\"KV PUT failed: 429 Too Many Requests\"}"
+ },
+ {
+  "q": "Dbanj Oliver Twist",
+  "count": 0,
+  "hit": false,
+  "rank": null,
+  "artistSongs": null,
+  "top": [],
+  "error": "{\"error\":\"upstream\",\"message\":\"KV PUT failed: 429 Too Many Requests\"}"
+ },
+ {
+  "q": "Wizkid Ojuelegba",
+  "count": 0,
+  "hit": false,
+  "rank": null,
+  "artistSongs": null,
+  "top": [],
+  "error": "{\"error\":\"upstream\",\"message\":\"KV PUT failed: 429 Too Many Requests\"}"
+ },
+ {
+  "q": "Davido Aye",
+  "count": 0,
+  "hit": false,
+  "rank": null,
+  "artistSongs": null,
+  "top": [],
+  "error": "{\"error\":\"upstream\",\"message\":\"KV PUT failed: 429 Too Many Requests\"}"
+ },
+ {
+  "q": "Tiwa Savage Koroba",
+  "count": 0,
+  "hit": false,
+  "rank": null,
+  "artistSongs": null,
+  "top": [],
+  "error": "{\"error\":\"upstream\",\"message\":\"KV PUT failed: 429 Too Many Requests\"}"
+ },
+ {
+  "q": "Sarkodie Adonai",
+  "count": 0,
+  "hit": false,
+  "rank": null,
+  "artistSongs": null,
+  "top": [],
+  "error": "{\"error\":\"upstream\",\"message\":\"KV PUT failed: 429 Too Many Requests\"}"
+ },
+ {
+  "q": "Stonebwoy Putuu",
+  "count": 22,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "Stonebwoy - Putuu Freestyle [Pray]",
+   "Stonebwoy - Putuu Freestyle (Pray) [Remix]",
+   "Stonebwoy - Putuu Freestyle (Pray)"
+  ],
+  "error": null
+ },
+ {
+  "q": "Uncle Waffles Tanzania",
+  "count": 0,
+  "hit": false,
+  "rank": null,
+  "artistSongs": null,
+  "top": [],
+  "error": "{\"error\":\"upstream\",\"message\":\"KV PUT failed: 429 Too Many Requests\"}"
+ },
+ {
+  "q": "Focalistic Ke Star",
+  "count": 0,
+  "hit": false,
+  "rank": null,
+  "artistSongs": null,
+  "top": [],
+  "error": "{\"error\":\"upstream\",\"message\":\"KV PUT failed: 429 Too Many Requests\"}"
+ },
+ {
+  "q": "Odumodublvck Declan Rice",
+  "count": 19,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "ODUMODUBLVCK - DECLAN RICE (Arsenal Version)",
+   "ODUMODUBLVCK - DECLAN RICE",
+   "ODUMODUBLVCK - DECLAN RICE"
+  ],
+  "error": null
+ },
+ {
+  "q": "Ruger Asiwaju",
+  "count": 0,
+  "hit": false,
+  "rank": null,
+  "artistSongs": null,
+  "top": [],
+  "error": "{\"error\":\"upstream\",\"message\":\"KV PUT failed: 429 Too Many Requests\"}"
+ },
+ {
+  "q": "Victony Soweto",
+  "count": 23,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "Victony - Soweto",
+   "Victony - Soweto",
+   "Victony - Soweto"
+  ],
+  "error": null
+ },
+ {
+  "q": "Simi Duduke",
+  "count": 23,
+  "hit": true,
+  "rank": 1,
+  "artistSongs": null,
+  "top": [
+   "Simi - Duduke",
+   "Simi - Duduke (French)",
+   "Simi - Jericho"
+  ],
+  "error": null
+ },
+ {
+  "q": "Flavour Ada Ada",
+  "count": 24,
+  "hit": true,
+  "rank": 2,
+  "artistSongs": null,
+  "top": [
+   "Flavour - Adamma",
+   "Flavour - Ada Ada",
+   "Flavour - Ada Ada"
+  ],
+  "error": null
+ },
+ {
+  "q": "Seyi Vibez",
+  "count": 22,
+  "hit": true,
+  "rank": null,
+  "artistSongs": 21,
+  "top": [
+   "Seyi Vibez - Cana",
+   "Seyi Vibez - GTA",
+   "Seyi Vibez - Back 2 U"
+  ],
+  "error": null
+ },
+ {
+  "q": "Kabza De Small",
+  "count": 0,
+  "hit": false,
+  "rank": null,
+  "artistSongs": 0,
+  "top": [],
+  "error": "{\"error\":\"upstream\",\"message\":\"KV PUT failed: 429 Too Many Requests\"}"
+ },
+ {
+  "q": "Asake",
+  "count": 19,
+  "hit": true,
+  "rank": null,
+  "artistSongs": 15,
+  "top": [
+   "Asake - Lonely At The Top",
+   "Asake - Nzaza",
+   "Asake - Remember"
+  ],
+  "error": null
+ }
+]

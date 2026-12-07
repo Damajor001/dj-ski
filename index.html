@@ -2,181 +2,139 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DJ.ski · tell the DJ what you want</title>
-<meta name="description" content="Name a song, an artist or a vibe. DJ Ski plays it and keeps the party going with smooth mixes. Songs from YouTube, Audius or your own phone.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>DJ.ski · a live DJ in your phone</title>
+<meta name="description" content="Name a song. DJ Ski plays it, then keeps the party going with beat-matched, phrase-aligned mixes. Tell him what you want while he plays.">
 <meta name="theme-color" content="#16123A">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="css/app.css">
-<link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://djski-api.oluwadamajor001.workers.dev">
+<link rel="preconnect" href="https://api.audius.co">
 </head>
 <body>
 <header class="bar">
-  <a class="brand" href="#" id="brand" aria-label="DJ.ski home"><span>DJ</span><i class="dot" aria-hidden="true"></i><span>ski</span></a>
+  <a class="brand" href="#" id="brand" aria-label="DJ.ski"><span>DJ</span><i class="dot" aria-hidden="true"></i><span>ski</span></a>
+  <p class="live" id="live" hidden><i aria-hidden="true"></i><span id="liveTxt">Live</span></p>
   <div class="bar-actions">
-    <button class="pill" id="backToBooth" hidden>Back to the mix</button>
-    <button class="icon-btn" id="installBtn" hidden aria-label="Install DJ.ski">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </button>
-    <button class="icon-btn" id="settingsBtn" aria-label="Settings">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h4m4 0h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-    </button>
+    <button class="icon-btn" id="installBtn" hidden aria-label="Install DJ.ski"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="icon-btn" id="settingsBtn" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h4m4 0h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
   </div>
 </header>
 
-<main id="home" class="view">
-  <section class="ask">
-    <div class="hero-record" aria-hidden="true"><div class="hero-label"><span>DJ.ski</span></div></div>
-    <h1>Tell DJ Ski what you want.</h1>
-    <p class="lede">A song, an artist or a vibe. DJ Ski plays it, then keeps the party going, mixing one song into the next.</p>
-    <form class="askbox" id="askForm" autocomplete="off">
-      <label for="ask" class="sr">Tell DJ Ski what you want</label>
-      <textarea id="ask" rows="2" placeholder="Play Burna Boy then mix into Asake" enterkeyhint="go"></textarea>
-      <div class="ask-row">
-        <button type="button" class="mic big" id="askMic" aria-label="Talk to DJ Ski">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <span>Talk</span>
-        </button>
-        <button type="submit" class="go-btn">Start the mix</button>
+<main id="booth">
+  <!-- before a set: one line, then DJ Ski takes over -->
+  <section class="start" id="start">
+    <div class="platter" aria-hidden="true"><div class="label"><span>DJ.ski</span></div></div>
+    <h1>Name a song. DJ Ski takes it from there.</h1>
+    <p class="lede">He plays it, then builds a set that flows from it: matched tempo and key, mixed on the beat, often mid-song. Talk to him any time.</p>
+    <div class="starters" id="starters">
+      <button data-cmd="Play Asake Lonely at the Top">Play Asake “Lonely at the Top”</button>
+      <button data-cmd="Amapiano party mix">Amapiano party mix</button>
+      <button data-cmd="Owambe">Owambe</button>
+      <button data-cmd="Afro house">Afro house</button>
+      <button data-cmd="Chill Afro R&amp;B">Chill Afro R&amp;B</button>
+    </div>
+    <div class="recent" id="recent" hidden><h2>Start again from</h2><div id="recentList"></div></div>
+    <a class="get-app" id="getApp" href="download/"><img src="icons/icon-192.png" alt="" width="40" height="40"><span><b>Get the Android app</b><small>Version 1.2 · keeps mixing with the screen off</small></span><span class="go">Download</span></a>
+  </section>
+
+  <!-- the live booth -->
+  <section class="set" id="set" hidden>
+    <article class="deck now" id="deckNow" aria-live="polite">
+      <div class="deck-top">
+        <span class="art" id="nowArt"><img alt="" id="nowImg"></span>
+        <div class="deck-txt">
+          <p class="deck-lbl">Now playing <span class="badge" id="nowBadge"></span></p>
+          <h2 id="nowTitle">Getting the first song...</h2>
+          <p class="artist" id="nowArtist"></p>
+        </div>
       </div>
-    </form>
-    <div class="examples" id="examples">
-      <span class="ex-label">Try</span>
-      <button type="button" class="ex">Play Burna Boy then mix into Asake</button>
-      <button type="button" class="ex">Amapiano party mix</button>
-      <button type="button" class="ex">Chill Afro R&amp;B for 1 hour</button>
+      <div class="screens" id="screens"><div class="screen parked" id="screen0"></div><div class="screen parked" id="screen1"></div></div>
+      <div class="wave" id="wave"><canvas id="waveCv" width="720" height="96" aria-hidden="true"></canvas></div>
+      <p class="deck-stats"><span id="nowTime">0:00 / 0:00</span><span id="nowStats"></span></p>
+    </article>
+
+    <article class="mixcard" id="mixcard">
+      <div class="xfade" aria-hidden="true"><b id="xA">A</b><i><s id="xKnob"></s></i><b id="xB">B</b></div>
+      <p class="mix-next"><span class="lbl">Next</span> <b id="nextTitle">Picking the next song...</b> <span id="nextArtist"></span></p>
+      <p class="mix-how" id="mixHow"></p>
+    </article>
+
+    <div class="energy" id="energyBox" aria-label="Energy">
+      <span class="lbl">Energy</span>
+      <span class="meter"><b id="eNow"></b><i id="eTarget"></i></span>
+      <canvas id="eCurve" width="300" height="36" aria-hidden="true"></canvas>
     </div>
-  </section>
 
-  <section>
-    <h2>Or tap and go</h2>
-    <div class="quick" id="quick">
-      <button class="qs" data-go="genre:afrobeats"><b>Afrobeats now</b><small>Today's Naija hits</small></button>
-      <button class="qs" data-go="genre:amapiano"><b>Amapiano</b><small>Log drums all night</small></button>
-      <button class="qs" data-go="mood:owambe"><b>Owambe</b><small>Party, street pop</small></button>
-      <button class="qs" data-go="mood:chill"><b>Chill</b><small>Afro R&amp;B, slow wine</small></button>
-      <button class="qs mine" data-go="local"><b>My songs</b><small>Music on this phone</small></button>
+    <div class="pads" id="pads">
+      <button class="pad mix" data-cmd="mix now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l8 10h4M4 17h4l2.5-3M15 7h5M17 4l3 3-3 3M17 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Mix now</button>
+      <button class="pad up" data-cmd="more energy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>More energy</button>
+      <button class="pad down" data-cmd="calm it down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8 8 0 1 1 8.5 4a6.5 6.5 0 0 0 11.5 11.5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Chill</button>
+      <button class="pad skip" data-cmd="skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l9 7-9 7zM17 5v14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>Skip</button>
     </div>
+    <div class="moods" id="moods">
+      <button data-cmd="switch to afrobeats">Afrobeats</button>
+      <button data-cmd="switch to amapiano">Amapiano</button>
+      <button data-cmd="owambe">Owambe</button>
+      <button data-cmd="switch to afro house">Afro house</button>
+      <button data-cmd="hype me">Hype me</button>
+      <button data-cmd="surprise me">Surprise me</button>
+      <button data-cmd="stop" class="stop">End set</button>
+    </div>
+
+    <section class="upnext"><h3>Up next</h3><ol id="queue"></ol></section>
+    <section class="said"><h3>DJ Ski</h3><ol id="log"></ol></section>
+    <p class="honest" id="honest">Audius and phone songs get full DJ mixes: matched tempo, locked beats, bass swaps, filter sweeps. A YouTube song you ask for comes in with a smooth fade, not beat-locked, because YouTube gives the app no access to its audio.</p>
   </section>
-
-  <section class="guide" id="guide" hidden>
-    <h2>How DJ Ski works</h2>
-    <ol>
-      <li><b>Say what you want.</b> Type or talk: a song, an artist, a vibe. Or tap a button above.</li>
-      <li><b>DJ Ski plays it.</b> Then it picks the next songs and fades each one into the next, with a few words on the mic.</li>
-      <li><b>Steer it any time.</b> Tap Skip, Harder, Chill or Request song, or just tell DJ Ski: "play Rema next".</li>
-    </ol>
-    <button class="btn" id="guideOk">Got it</button>
-  </section>
-
-  <a class="get-app" id="getApp" href="download/">
-    <img src="icons/icon-192.png" alt="" width="44" height="44">
-    <span><b>Get the Android app</b><small>Version 1.1. Installs over the old one.</small></span>
-    <span class="go">Download</span>
-  </a>
-
-  <footer class="credit">Songs play from YouTube, Audius or your own phone. Every song belongs to its artist. <button class="linkish" id="showGuide">How it works</button></footer>
 </main>
 
-<main id="booth" class="view" hidden>
-  <section class="now" aria-live="polite">
-    <div class="screens" id="screens">
-      <div class="screen" id="screen0"></div>
-      <div class="screen" id="screen1"></div>
-      <div class="cover" id="cover"><div class="vinyl"><img alt="" id="coverArt"></div></div>
-    </div>
-    <p class="now-label">Now playing <span class="src" id="nowSrc"></span></p>
-    <h2 class="now-title" id="nowTitle">Getting the first song...</h2>
-    <p class="now-artist" id="nowArtist"></p>
-    <div class="progress"><b id="prog"></b></div>
-    <p class="now-status"><span id="nowTime">0:00</span><span id="nowNext"></span></p>
-  </section>
-
-  <section class="controls" aria-label="Control the mix">
-    <button data-act="skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l9 7-9 7zM17 5v14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>Skip</button>
-    <button data-act="harder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Harder</button>
-    <button data-act="chill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8 8 0 1 1 8.5 4a6.5 6.5 0 0 0 11.5 11.5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Chill</button>
-    <button data-act="hype"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>Hype me</button>
-    <button data-act="request" class="req"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Request song</button>
-    <button data-act="stop" class="stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>Stop</button>
-  </section>
-
-  <section class="next">
-    <h2>Up next</h2>
-    <ol id="queue"></ol>
-  </section>
-
-  <section class="said">
-    <h2>DJ Ski</h2>
-    <ol id="log"></ol>
-  </section>
-  <p class="honest" id="honest">YouTube songs blend with smooth fades. Songs from your phone and Audius get full DJ mixes: matched beats, bass swaps, echo.</p>
-</main>
-
-<form class="dock" id="dock" autocomplete="off" hidden>
-  <button type="button" class="mic" id="micBtn" aria-label="Hold to talk to DJ Ski">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-  </button>
-  <input id="cmd" placeholder="Tell DJ Ski: play Rema next" aria-label="Tell DJ Ski what to do" enterkeyhint="send">
-  <button class="send" type="submit" aria-label="Send">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  </button>
+<!-- always there: talk or type to DJ Ski -->
+<form class="dock" id="dock" autocomplete="off">
+  <button type="button" class="mic" id="micBtn" aria-label="Hold to talk to DJ Ski"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <input id="cmd" placeholder="Play Rema Calm Down" aria-label="Tell DJ Ski what you want" enterkeyhint="send">
+  <button type="button" class="req" id="reqBtn" aria-label="Search for a song"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  <button class="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </form>
 
 <dialog id="reqDlg">
   <form method="dialog" class="sheet" id="reqForm">
     <h2>Request a song</h2>
     <div class="search">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <input id="reqQ" type="search" placeholder="Song or artist" autocomplete="off" enterkeyhint="search" aria-label="Song or artist">
       <button type="button" class="find" id="reqFind">Find</button>
     </div>
-    <div id="reqResults" class="results" aria-live="polite"><p class="note">Type a song or an artist, then tap Find.</p></div>
+    <div id="reqResults" class="results" aria-live="polite"><p class="note">Mixable songs come first. YouTube songs play when you ask for them, with a fade instead of a beat-locked mix.</p></div>
     <div class="sheet-actions"><button class="btn ghost" value="cancel">Close</button></div>
-  </form>
-</dialog>
-
-<dialog id="mineDlg">
-  <form method="dialog" class="sheet">
-    <h2>Mix songs from your phone</h2>
-    <p class="hint">Pick music files (MP3, M4A and the like). They stay on your phone; nothing is uploaded. These get the full DJ treatment: matched beats, bass swaps and echo outs.</p>
-    <p class="hint" id="mineCount"></p>
-    <div class="mine-btns">
-      <button type="button" class="btn" id="pickFiles">Pick songs</button>
-      <button type="button" class="btn ghost" id="pickFolder">Pick a whole folder</button>
-    </div>
-    <input type="file" id="fileIn" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" multiple hidden>
-    <input type="file" id="folderIn" webkitdirectory multiple hidden>
-    <div class="sheet-actions"><button class="btn ghost" value="cancel">Close</button><button type="button" class="btn" id="mixMine" disabled>Mix my songs</button></div>
   </form>
 </dialog>
 
 <dialog id="settings">
   <form method="dialog" class="sheet">
     <h2>Settings</h2>
-    <fieldset>
-      <legend>DJ Ski on the mic</legend>
-      <div class="seg" id="talkSeg"><button type="button" data-v="0">Quiet</button><button type="button" data-v="1">Now and then</button><button type="button" data-v="2">Lots</button></div>
+    <fieldset><legend>Mix style</legend>
+      <div class="seg" id="styleSeg"><button type="button" data-v="long">Long blends</button><button type="button" data-v="quick">Quick cuts</button><button type="button" data-v="full">Full songs</button></div>
+      <p class="hint">Long blends: 16 to 32 bars, mid-song, bass swap. Quick cuts: on the 1, at the drop. Full songs: each song plays to its outro, then a long blend.</p>
     </fieldset>
-    <fieldset>
-      <legend>How long each mix takes</legend>
-      <div class="seg" id="blendSeg"><button type="button" data-v="8">Quick</button><button type="button" data-v="16">Normal</button><button type="button" data-v="32">Long</button></div>
+    <fieldset><legend>DJ Ski talks</legend>
+      <div class="seg" id="talkSeg"><button type="button" data-v="0">Off</button><button type="button" data-v="1">Low</button><button type="button" data-v="2">Normal</button></div>
     </fieldset>
-    <fieldset>
-      <legend>Where songs come from</legend>
-      <div class="seg" id="srcSeg"><button type="button" data-v="youtube">YouTube + Audius</button><button type="button" data-v="audius">Audius only</button></div>
-      <p class="hint">YouTube has almost every song. If its free daily search limit runs out, DJ Ski switches to Audius on its own.</p>
+    <fieldset><legend>Screen off</legend>
+      <p class="hint">In the Android app, mixable songs keep playing with the screen off, with play, pause and skip on your lock screen. A YouTube song pauses when you leave the app and carries on when you come back: YouTube only allows background play with YouTube Premium.</p>
     </fieldset>
-    <fieldset>
-      <legend>Smarter DJ (optional)</legend>
-      <p class="hint">Paste your own Google Gemini API key so DJ Ski understands any request and writes fresh lines. It stays on this phone. Everything works without it.</p>
-      <label class="field">Gemini API key<input id="gemKey" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <fieldset><legend>DJ Ski learned</legend>
+      <ul class="learned" id="learned"></ul>
+      <p class="hint">Learned from your skips, replays, requests and what you tell him. It stays on this phone and shapes which songs and mixes he picks.</p>
+      <div class="row-btns"><button type="button" class="btn ghost sm" id="resetTaste">Reset what he learned</button></div>
     </fieldset>
-    <div class="sheet-actions"><button class="btn ghost" value="cancel">Close</button><button class="btn" id="saveSettings" value="save">Save</button></div>
+    <fieldset><legend>Songs on this phone</legend>
+      <p class="hint" id="mineCount">If you have music files, DJ Ski can mix them too. They stay on your phone.</p>
+      <div class="row-btns"><button type="button" class="btn ghost sm" id="pickFiles">Add songs</button><button type="button" class="btn ghost sm" id="mixMine" disabled>Mix my songs</button></div>
+      <input type="file" id="fileIn" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" multiple hidden>
+    </fieldset>
+    <div class="sheet-actions"><button class="btn" value="close">Done</button></div>
   </form>
 </dialog>
 

@@ -1,6 +1,7 @@
 // Dual-deck mixer on Web Audio. Each deck: <audio> -> trim -> low/mid/high EQ -> filter -> fader -> master.
 // If the browser blocks audio analysis (CORS), it falls back to element volume crossfades.
 import { streamUrl } from './audius.js';
+import { blobUrl } from './analyzer.js';
 
 const dB = v => Math.pow(10, v / 20);
 
@@ -38,7 +39,7 @@ export class Deck {
   get dur() { return isFinite(this.el.duration) && this.el.duration > 0 ? this.el.duration : (this.track ? this.track.duration : 0); }
   load(track, info) {
     this.track = track; this.info = info; this.baseRate = 1; this.livePeaks = new Float32Array(160);
-    this.el.src = track.src || streamUrl(track.id);
+    this.el.src = track.src || blobUrl(track.id) || streamUrl(track.id); // a fully downloaded song plays from memory: no second download, instant seeks
     this.el.playbackRate = 1;
     this.resetEq();
     return new Promise(resolve => {
@@ -51,7 +52,7 @@ export class Deck {
     });
   }
   async recover() {
-    if (!this.track || this._recovering || this.track.src) return;
+    if (!this.track || this._recovering || this.track.src || this.el.src.startsWith('blob:')) return;
     this._recovering = true;
     const at = this.el.currentTime, wasPlaying = !this.el.paused;
     await new Promise(r => setTimeout(r, 400));
@@ -72,8 +73,8 @@ export class Deck {
   trimFor() {
     // loudness matching from analysis (target about -14 dBFS RMS of the head)
     const L = this.info && this.info.loudness;
-    if (L == null) return 1;
-    return Math.max(0.5, Math.min(1.8, dB(-14 - L) ));
+    if (L == null) return 0.85;
+    return Math.max(0.4, Math.min(1.6, dB(-16 - L))); // match loudness, leave headroom for two decks
   }
   level() {
     if (!this.engine.webaudio || !this.meter) return this.playing ? 0.5 : 0;
@@ -111,15 +112,18 @@ export class Engine {
     this.echoIn.connect(this.delay); this.delay.connect(this.fb).connect(this.delay); this.delay.connect(this.echoOut);
     this.comp = ctx.createDynamicsCompressor();
     this.comp.threshold.value = -12; this.comp.ratio.value = 3; this.comp.attack.value = 0.01; this.comp.release.value = 0.2;
-    this.master = ctx.createGain(); this.master.gain.value = 0.9;
+    this.master = ctx.createGain(); this.master.gain.value = 0.85;
     this.analyser = ctx.createAnalyser(); this.analyser.fftSize = 1024;
     this.musicBus.connect(this.duck).connect(this.comp);
     this.echoOut.connect(this.comp);
     this.fxBus.connect(this.comp);
-    this.comp.connect(this.master).connect(this.analyser);
-    this.master.connect(ctx.destination);
+    // brick-wall style limiter last, so two decks at full never clip
+    this.limiter = ctx.createDynamicsCompressor();
+    this.limiter.threshold.value = -2; this.limiter.knee.value = 0; this.limiter.ratio.value = 20; this.limiter.attack.value = 0.002; this.limiter.release.value = 0.08;
+    this.comp.connect(this.master).connect(this.limiter).connect(this.analyser);
+    this.limiter.connect(ctx.destination);
     this.recDest = ctx.createMediaStreamDestination();
-    this.master.connect(this.recDest);
+    this.limiter.connect(this.recDest);
     this.decks = [new Deck(this, 'A'), new Deck(this, 'B')];
   }
   resume() { if (this.ctx.state !== 'running') return this.ctx.resume(); }

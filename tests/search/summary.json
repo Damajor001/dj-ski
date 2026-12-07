@@ -1,0 +1,26 @@
+{
+ "before_parallel4": {
+  "n": 35,
+  "rank1": 15,
+  "top5": 19,
+  "songs": 32,
+  "failed": 14,
+  "avg": 13.2
+ },
+ "before_sequential": {
+  "n": 35,
+  "rank1": 20,
+  "top5": 31,
+  "songs": 32,
+  "failed": 0,
+  "avg": 22.1
+ },
+ "after_parallel4": {
+  "n": 35,
+  "rank1": 32,
+  "top5": 32,
+  "songs": 32,
+  "failed": 0,
+  "avg": 23.9
+ }
+}

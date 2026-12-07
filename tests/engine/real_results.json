@@ -1,0 +1,221 @@
+[
+ {
+  "title": "Do U Remember (Uezurii Amapiano Flip)",
+  "artist": "uezurii.flac",
+  "tagBpm": 108,
+  "bpm": 108,
+  "agree": true,
+  "key": "B flat major",
+  "tagKey": "F minor",
+  "grid": 1.08,
+  "phrases": 18,
+  "drops": [
+   71.1,
+   106.7,
+   160,
+   195.6
+  ],
+  "introEnd": 71.1,
+  "outro": 284.4,
+  "ms": 220
+ },
+ {
+  "title": "Idaly - Laat Me Zien (Jailo 'Amapiano' E",
+  "artist": "Jailo",
+  "tagBpm": 110,
+  "bpm": 110,
+  "agree": true,
+  "key": "B major",
+  "tagKey": "G flat minor",
+  "grid": 2.35,
+  "phrases": 11,
+  "drops": [
+   52.9,
+   105.3
+  ],
+  "introEnd": 52.9,
+  "outro": 157.6,
+  "ms": 149
+ },
+ {
+  "title": "Ode to JDilla (amapiano)",
+  "artist": "Chriz 𝕁𝕒𝕧𝕖𝕪 💭",
+  "tagBpm": 115.9,
+  "bpm": 116,
+  "agree": true,
+  "key": "E flat minor",
+  "tagKey": "E flat minor",
+  "grid": 0.15,
+  "phrases": 17,
+  "drops": [
+   65.2,
+   181.1
+  ],
+  "introEnd": 65.2,
+  "outro": 247.3,
+  "ms": 260
+ },
+ {
+  "title": "visn & progrs - Mahd Mic x Philip keyate",
+  "artist": "🌊📡🌊",
+  "tagBpm": 130,
+  "bpm": 135.32,
+  "agree": false,
+  "key": "E flat minor",
+  "tagKey": "B flat minor",
+  "grid": 0.12,
+  "phrases": 13,
+  "drops": [
+   24,
+   109.1,
+   151.7
+  ],
+  "introEnd": 24,
+  "outro": 165.9,
+  "ms": 129
+ },
+ {
+  "title": "Na Ja",
+  "artist": "Pav Dharia",
+  "tagBpm": 90,
+  "bpm": 90,
+  "agree": true,
+  "key": "D major",
+  "tagKey": "E minor",
+  "grid": 0.44,
+  "phrases": 10,
+  "drops": [
+   32.5,
+   181.9
+  ],
+  "introEnd": 32.5,
+  "outro": 203.2,
+  "ms": 163
+ },
+ {
+  "title": "Wizkid-OJUELEGBA-Naijaloaded.com_.ng_",
+  "artist": "Emmanuel",
+  "tagBpm": 100,
+  "bpm": 100,
+  "agree": true,
+  "key": "E minor",
+  "tagKey": "A minor",
+  "grid": 0.19,
+  "phrases": 11,
+  "drops": [
+   15.7
+  ],
+  "introEnd": 15.7,
+  "outro": 207.7,
+  "ms": 139
+ },
+ {
+  "title": "Inna - Hot (Sico Vox Afro House Remix) [",
+  "artist": "Sico Vox",
+  "tagBpm": 123.8,
+  "bpm": 123.01,
+  "agree": true,
+  "key": "G minor",
+  "tagKey": "G minor",
+  "grid": 0.45,
+  "phrases": 19,
+  "drops": [
+   26.4,
+   88.8,
+   198.1
+  ],
+  "introEnd": 26.4,
+  "outro": 276.1,
+  "ms": 166
+ },
+ {
+  "title": "Harrison First - Set Me Free (Afro House",
+  "artist": "Coop Records",
+  "tagBpm": 122.7,
+  "bpm": 122,
+  "agree": true,
+  "key": "F major",
+  "tagKey": "A minor",
+  "grid": 0.68,
+  "phrases": 15,
+  "drops": [
+   16.3,
+   94.9,
+   142.2
+  ],
+  "introEnd": 16.3,
+  "outro": 220.8,
+  "ms": 139
+ },
+ {
+  "title": "Noizekid, Sico Vox, Daizak, Dylan Jesse ",
+  "artist": "XDM Records",
+  "tagBpm": 123,
+  "bpm": 123.01,
+  "agree": true,
+  "key": "F sharp minor",
+  "tagKey": "G flat minor",
+  "grid": 0.27,
+  "phrases": 14,
+  "drops": [
+   48.3,
+   157.6
+  ],
+  "introEnd": 48.3,
+  "outro": 188.8,
+  "ms": 129
+ },
+ {
+  "title": "Guma Ohame Nituzakusingura - Enyimba Za ",
+  "artist": "Kulture Media Africa",
+  "tagBpm": 119,
+  "bpm": 118.99,
+  "agree": true,
+  "key": "B major",
+  "tagKey": "B major",
+  "grid": 0.15,
+  "phrases": 11,
+  "drops": [
+   19.3
+  ],
+  "introEnd": 19.3,
+  "outro": 164.5,
+  "ms": 135
+ },
+ {
+  "title": "Owange Mwagala - Chance Nalubega",
+  "artist": "Kulture Media Africa",
+  "tagBpm": 87,
+  "bpm": 117.49,
+  "agree": false,
+  "key": "B minor",
+  "tagKey": "G major",
+  "grid": 0.15,
+  "phrases": 19,
+  "drops": [
+   14,
+   259.1
+  ],
+  "introEnd": 14,
+  "outro": 275.4,
+  "ms": 149
+ },
+ {
+  "title": "Owe me",
+  "artist": "Promnite",
+  "tagBpm": 114.7,
+  "bpm": 115,
+  "agree": true,
+  "key": "B minor",
+  "tagKey": "B minor",
+  "grid": 0.45,
+  "phrases": 15,
+  "drops": [
+   34.7,
+   134.9
+  ],
+  "introEnd": 34.7,
+  "outro": 201.7,
+  "ms": 137
+ }
+]

@@ -1,0 +1,11 @@
+const store = {}; globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } };
+const { taste } = await import('../../js/taste.js');
+const t = (artist, bpm) => ({ artist, title: 'x', _info: { bpm } });
+for (let i = 0; i < 3; i++) taste.left(t('Asake', 112), 0.7, 'kept');
+taste.replay(t('Asake', 112)); taste.request(t('Rema', 108));
+for (let i = 0; i < 3; i++) taste.left(t('Random Uploader', 126), 0.1, 'skip');
+for (let i = 0; i < 4; i++) taste.transition('blend', 32, false); taste.transition('blend', 32, true);
+taste.vibe('amapiano', 'Amapiano'); taste.vibe('amapiano', 'Amapiano');
+console.log(JSON.stringify(taste.summary()));
+console.log('bonus Asake', taste.bonus(t('Asake', 112)).toFixed(2), 'bonus skipped', taste.bonus(t('Random Uploader', 126)).toFixed(2), 'dislikes long blend', taste.dislikes('blend', 32), 'dislikes filter', taste.dislikes('filter', 16));
+taste.reset(); console.log('after reset', JSON.stringify(taste.summary().artists));

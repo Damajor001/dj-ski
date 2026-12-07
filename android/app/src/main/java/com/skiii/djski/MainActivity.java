@@ -13,10 +13,20 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onPause() {
         super.onPause();
-        // Keep the WebView's JS timers and audio running in the background so the mix carries on.
-        if (getBridge() != null && getBridge().getWebView() != null) {
+        if (getBridge() == null) return;
+        // Tell the web app it went to the background: it pauses YouTube songs (YouTube does not allow
+        // background play in embedded players) and keeps Audius / phone songs going.
+        getBridge().triggerWindowJSEvent("djski:background");
+        if (getBridge().getWebView() != null) {
+            // keep JS timers and audio running so Audius and phone songs carry on with the screen off
             getBridge().getWebView().onResume();
             getBridge().getWebView().resumeTimers();
         }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (getBridge() != null) getBridge().triggerWindowJSEvent("djski:foreground");
     }
 }

@@ -1,0 +1,178 @@
+[
+ {
+  "first": {
+   "src": "youtube",
+   "artist": "Young Stunna",
+   "title": "Adiwele ft. Kabza De Small & DJ Maphorisa",
+   "playing": false,
+   "kind": "yt",
+   "err": null,
+   "bpm": 0,
+   "key": null
+  },
+  "genre": "amapiano",
+  "vibe": {
+   "genre": "amapiano",
+   "bpm": 118,
+   "bpmMin": 112,
+   "bpmMax": 124,
+   "energy": 0.78,
+   "similar": [
+    "Kabza De Small",
+    "DJ Maphorisa",
+    "JazziDisciples",
+    "Focalistic",
+    "Musa Keys",
+    "Busta 101",
+    "Mellow & Sleazy",
+    "De Mthuda",
+    "Njelic",
+    "Kamo Mphela"
+   ],
+   "queries": [
+    "young stunna amapiano hits",
+    "adiwele similar tracks",
+    "african amapiano party mix",
+    "latest amapiano bangers"
+   ]
+  },
+  "target": 0.78,
+  "queue": [
+   {
+    "src": "audius",
+    "artist": "Jazcardan",
+    "title": "The Boss",
+    "bpm": 121,
+    "key": "E minor",
+    "energy": 0.74,
+    "full": true
+   },
+   {
+    "src": "audius",
+    "artist": "J E A U X Y D E E",
+    "title": "Downtown",
+    "bpm": 124.99,
+    "key": "E minor",
+    "energy": 0.81,
+    "full": true
+   },
+   {
+    "src": "audius",
+    "artist": "Twin Palms",
+    "title": "Da\u0301kiti (Twin Palms Remix)",
+    "bpm": null,
+    "key": null,
+    "energy": null,
+    "full": false
+   }
+  ],
+  "plan": {
+   "type": "fade",
+   "label": "Smooth fade, not beat-locked",
+   "outAt": 166.5237748746833,
+   "dur": 241
+  },
+  "pool": 39,
+  "poolAudius": 39,
+  "log": [
+   "sys: Flowing from Adiwele ft. Kabza De Small & DJ Maphorisa: Amapiano, like Kabza De Small, DJ Maphorisa, JazziDisciples, Focalistic.",
+   "sys: Looking for \"Kabza De Small amapiano\"...",
+   "you: Play Kabza De Small amapiano"
+  ],
+  "seed": "Play Kabza De Small amapiano",
+  "errors": [],
+  "freeform": {
+   "target": 0.85,
+   "log": [
+    "dj: Bass tricks work on mixable songs. This YouTube request only gets fades.",
+    "sys: \"Adiwele ft. Kabza De Small & DJ Maphorisa\" would not play (it took too long to load). Trying another.",
+    "dj: Oya, coming. Turn up mode.",
+    "sys: More energy: next up ..."
+   ]
+  }
+ },
+ {
+  "first": {
+   "src": "youtube",
+   "artist": "Asake",
+   "title": "Lonely At The Top",
+   "playing": false,
+   "kind": "yt",
+   "err": null,
+   "bpm": 0,
+   "key": null
+  },
+  "genre": "afrobeats",
+  "vibe": {
+   "genre": "afrobeats",
+   "bpm": 112,
+   "bpmMin": 104,
+   "bpmMax": 122,
+   "energy": 0.82,
+   "similar": [
+    "Burna Boy",
+    "Wizkid",
+    "Davido",
+    "Rema",
+    "Fireboy DML",
+    "Omah Lay",
+    "Tems",
+    "Naira Marley",
+    "Jae5",
+    "Kizz Daniel"
+   ],
+   "queries": [
+    "Afrobeats hits 2024",
+    "Asake style upbeat tracks",
+    "African dance music high energy",
+    "Latest Afrobeats party songs"
+   ]
+  },
+  "target": 0.82,
+  "queue": [
+   {
+    "src": "audius",
+    "artist": "Asake",
+    "title": "Sungba",
+    "bpm": 111.99,
+    "key": "E minor",
+    "energy": 0.83,
+    "full": true
+   },
+   {
+    "src": "audius",
+    "artist": "DE BRAINIACS",
+    "title": "Calling My Phone",
+    "bpm": 105,
+    "key": "G minor",
+    "energy": 0.73,
+    "full": true
+   },
+   {
+    "src": "audius",
+    "artist": "uezurii.flac",
+    "title": "Vesper (Remix Contest Entry)",
+    "bpm": null,
+    "key": null,
+    "energy": null,
+    "full": false
+   }
+  ],
+  "plan": {
+   "type": "fade",
+   "label": "Smooth fade, not beat-locked",
+   "outAt": 136.71492079893432,
+   "dur": 204
+  },
+  "pool": 37,
+  "poolAudius": 37,
+  "log": [
+   "sys: Flowing from Lonely At The Top: Afrobeats, like Burna Boy, Wizkid, Davido, Rema.",
+   "sys: Found it on YouTube: it plays as requested, then DJ Ski fades into a mixable set that flows from it.",
+   "sys: Looking for \"asake lonely at the top\"...",
+   "you: Play Asake Lonely at the Top"
+  ],
+  "seed": "Play Asake Lonely at the Top",
+  "errors": []
+ }
+]

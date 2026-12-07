@@ -41,7 +41,7 @@ import { native } from './native.js';
 
 export class Persona {
   constructor() {
-    this.enabled = true; this.talk = 1; this.voice = null; this.lastSpoke = 0; this.onDuck = null; this.extra = null; this.speaking = false;
+    this.enabled = true; this.talk = +(localStorage.getItem('djski.talk') ?? 1); this.voice = null; this.lastSpoke = 0; this.onDuck = null; this.extra = null; this.speaking = false;
     if ('speechSynthesis' in window) {
       const choose = () => { this.voice = chooseVoice(speechSynthesis.getVoices()); };
       choose(); speechSynthesis.onvoiceschanged = choose;
@@ -80,7 +80,7 @@ export class Persona {
     } catch (e) { return false; }
   }
   // Should DJ Ski talk over this transition? Not every time.
-  wantsToTalk() { return this.talk >= 2 ? Math.random() < 0.8 : this.talk === 1 ? Math.random() < 0.45 : false; }
+  wantsToTalk() { return this.talk >= 2 ? Math.random() < 0.6 : this.talk === 1 ? Math.random() < 0.22 : false; }
 }
 
 function chooseVoice(voices) {
