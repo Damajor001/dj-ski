@@ -1,0 +1,2 @@
+import { parseIntents } from '/workspace/work/djski/js/intents.js';
+for (const s of ['Play Burna Boy then mix into Asake','amapiano party mix','chill Afro R&B for 1 hour','play Rema','Rema Calm Down','play the owambe playlist','play my songs','hype me','stop','stop talking','skip','play Calm Down by Rema next','harder','Wizkid -> Davido -> Tems','switch to amapiano','play asake for 30 minutes','mix in Essence by Wizkid next','shout out Tunde']) console.log(s.padEnd(36), JSON.stringify(parseIntents(s)));

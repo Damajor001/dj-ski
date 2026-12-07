@@ -5,7 +5,7 @@ export const GENRES = {
   afrohouse: { kw: /afro ?house|afro ?tech|tribal|black coffee|keinemusik|&me|rampa|adam port|enoo napa|caiiro|shimza|organic house/i, label: 'Afro house', trend: ['Afro House', 'Deep House'], q: ['afro house', 'afro tech', 'afrohouse', 'tribal house'], bpm: [118, 126], energy: 0.7, aliases: ['afro house', 'afrohouse', 'afro tech', 'tribal'] },
   hiphop: { kw: /hip ?hop|rap|trap|drill|boom ?bap|808|freestyle|cypher/i, label: 'Hip-hop', trend: ['Hip-Hop/Rap', 'Trap'], q: ['hip hop', 'rap', 'trap', 'drill', 'boom bap'], bpm: [80, 150], energy: 0.7, aliases: ['hip hop', 'hiphop', 'hip-hop', 'rap', 'trap', 'drill'] },
   dancehall: { kw: /dancehall|bashment|riddim|reggae|yard|vybz|popcaan|shenseea|skillibeng|jamaica/i, label: 'Dancehall', trend: ['Dancehall', 'Reggae'], q: ['dancehall', 'afro dancehall', 'bashment', 'riddim'], bpm: [90, 112], energy: 0.7, aliases: ['dancehall', 'bashment', 'reggae', 'riddim', 'yard'] },
-  rnb: { kw: /r&b|rnb|soul|slow jam|love|baby|tems|sza/i, label: 'R&B', trend: ['R&B/Soul'], q: ['rnb', 'r&b', 'afro rnb', 'slow jam', 'soul'], bpm: [70, 110], energy: 0.4, aliases: ['r&b', 'rnb', 'r and b', 'soul', 'slow jams', 'slow jam'] },
+  rnb: { kw: /r&b|rnb|soul|slow jam|love|baby|tems|sza/i, label: 'R&B', trend: ['R&B/Soul'], q: ['rnb', 'r&b', 'afro rnb', 'slow jam', 'soul'], bpm: [70, 110], energy: 0.4, aliases: ['afro r&b', 'afro rnb', 'r&b', 'rnb', 'r and b', 'soul', 'slow jams', 'slow jam'] },
   house: { kw: /house|disco|club|groove|tech house|deep/i, label: 'House', trend: ['House', 'Tech House', 'Deep House'], q: ['house music', 'tech house', 'deep house', 'disco house'], bpm: [120, 128], energy: 0.75, aliases: ['house', 'tech house', 'deep house', 'club'] },
   alte: { kw: /alt[eé]|lofi|lo-fi|chill|mellow|neo ?soul|cruel santino|odunsi|lady donli|tay iwar/i, label: 'Alté & chill', trend: ['Lo-Fi', 'Alternative'], q: ['alte', 'lofi', 'chill vibes', 'neo soul', 'afro chill'], bpm: [70, 105], energy: 0.3, aliases: ['alte', 'alté', 'lofi', 'lo-fi', 'chill', 'mellow'] },
   edm: { kw: /edm|bass|drop|dubstep|dnb|drum|rave|festival|techno|trance/i, label: 'EDM', trend: ['Electronic', 'Dubstep', 'Drum & Bass'], q: ['edm', 'bass house', 'future bass', 'festival'], bpm: [124, 175], energy: 0.85, aliases: ['edm', 'electronic', 'dubstep', 'drum and bass', 'dnb', 'rave', 'techno'] },
@@ -15,12 +15,12 @@ export const GENRES = {
 export const FAR_GENRES = /rock|metal|classical|ambient|soundtrack|experimental|country|jazz|punk|folk|acoustic|blues|audiobook|podcast/i;
 
 export const MOODS = {
-  hype: { label: 'Turn up', genres: ['afrobeats', 'amapiano', 'hiphop', 'afrohouse'], energy: 0.85 },
-  chill: { label: 'Chill', genres: ['alte', 'rnb', 'amapiano'], energy: 0.3 },
-  owambe: { label: 'Owambe', genres: ['owambe', 'afrobeats'], energy: 0.7 },
-  lovers: { label: 'For lovers', genres: ['rnb', 'afrobeats'], energy: 0.4 },
-  workout: { label: 'Gym', genres: ['hiphop', 'edm', 'afrohouse'], energy: 0.9 },
-  latenight: { label: 'Late night', genres: ['afrohouse', 'amapiano', 'house'], energy: 0.6 },
+  hype: { label: 'Turn up', genres: ['afrobeats', 'amapiano', 'hiphop', 'afrohouse'], energy: 0.85, crates: ['hype', 'afrobeats', 'amapiano'] },
+  chill: { label: 'Chill', genres: ['alte', 'rnb', 'amapiano'], energy: 0.3, crates: ['chill', 'rnb'] },
+  owambe: { label: 'Owambe', genres: ['owambe', 'afrobeats'], energy: 0.7, crates: ['owambe', 'afrobeats'] },
+  lovers: { label: 'For lovers', genres: ['rnb', 'afrobeats'], energy: 0.4, crates: ['rnb', 'chill'] },
+  workout: { label: 'Gym', genres: ['hiphop', 'edm', 'afrohouse'], energy: 0.9, crates: ['hype', 'hiphop'] },
+  latenight: { label: 'Late night', genres: ['afrohouse', 'amapiano', 'house'], energy: 0.6, crates: ['afrohouse', 'amapiano'] },
 };
 
 export function genreFromAudius(g) {

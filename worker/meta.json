@@ -1,0 +1,1 @@
+{"main_module":"worker.js","compatibility_date":"2025-11-01","bindings":[{"type":"kv_namespace","name":"KV","namespace_id":"4476ae0b7e244c488040ea84ec96c195"}],"keep_bindings":["secret_text"]}

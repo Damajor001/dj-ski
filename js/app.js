@@ -1,5 +1,5 @@
-import * as A from './audius.js';
-import { DJ } from './dj.js';
+import * as S from './sources.js';
+import { DJ, guessGenre } from './dj.js';
 import { GENRES, MOODS } from './genres.js';
 import { parseIntents, splitList } from './intents.js';
 import { gemini, geminiIntents } from './gemini.js';
@@ -7,279 +7,261 @@ import { native } from './native.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const toast = (msg, ms = 2600) => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms); };
+const toast = (msg, ms = 2800) => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms); };
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
 const dj = new DJ(onEvent);
-window.__dj = dj; // handy for debugging and tests
+dj.screens = [$('#screen0'), $('#screen1')];
+window.__dj = dj; window.__S = S;
 
-// ---------- home ----------
-const GENRE_NOTES = { afrobeats: 'Naija bounce', amapiano: 'Log drums, slow burn', afrohouse: 'Four on the floor', hiphop: 'Bars and 808s', dancehall: 'Riddims', rnb: 'Slow and sweet', house: 'Club classics', alte: 'Easy, mellow', edm: 'Big drops', owambe: 'Party, highlife, fuji' };
-$('#genres').innerHTML = Object.entries(GENRES).map(([k, g]) => `<button class="genre" data-genre="${k}">${esc(g.label)}<small>${esc(GENRE_NOTES[k] || '')}</small></button>`).join('');
-$('#moods').innerHTML = Object.entries(MOODS).map(([k, m]) => `<button class="mood" data-mood="${k}">${esc(m.label)}</button>`).join('');
-$('#genres').addEventListener('click', e => { const b = e.target.closest('[data-genre]'); if (b) go({ type: 'genre', genre: b.dataset.genre }); });
-$('#moods').addEventListener('click', e => { const b = e.target.closest('[data-mood]'); if (b) go({ type: 'mood', mood: b.dataset.mood }); });
-$('#surprise').addEventListener('click', () => go({ type: 'surprise' }));
-$('#setBtn').addEventListener('click', async () => {
-  const songs = splitList($('#setText').value);
-  if (songs.length < 2) { toast('Add at least two songs, one per line.'); return; }
-  showBooth(); dj.ensureEngine(); logLine('you', 'Mix these: ' + songs.join(', '));
-  await dj.mixThese(songs);
-});
-
-let searchTimer = null, lastResults = { tracks: [], playlists: [] };
-$('#q').addEventListener('input', e => { clearTimeout(searchTimer); const v = e.target.value.trim(); if (v.length < 2) { $('#results').innerHTML = ''; return; } searchTimer = setTimeout(() => runSearch(v), 350); });
-$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(searchTimer); runSearch(e.target.value.trim()); } });
-async function runSearch(q) {
-  if (!q) return;
-  $('#results').innerHTML = '<p class="note">Searching Audius...</p>';
-  try {
-    const [tracks, playlists] = await Promise.all([A.searchTracks(q, { limit: 12, loose: true }), A.searchPlaylists(q, 4).catch(() => [])]);
-    if ($('#q').value.trim() !== q) return;
-    lastResults = { tracks, playlists };
-    const tr = tracks.slice(0, 8).map((t, i) => `<button class="result" data-t="${i}">${t.artSmall ? `<img src="${esc(t.artSmall)}" alt="" loading="lazy">` : '<span class="noart"></span>'}<span><b>${esc(t.title)}</b><small>${esc(t.artist)}${t.tagBpm ? ' · ' + Math.round(t.tagBpm) + ' BPM' : ''}${t.genre ? ' · ' + esc(t.genre) : ''}</small></span><span class="go">Start here</span></button>`).join('');
-    const pl = playlists.filter(p => p.count > 1).slice(0, 3).map((p, i) => `<button class="result" data-p="${i}">${p.art ? `<img src="${esc(p.art)}" alt="" loading="lazy">` : '<span class="noart"></span>'}<span><b>${esc(p.name)}</b><small>Playlist · ${p.count} tracks${p.by ? ' · ' + esc(p.by) : ''}</small></span><span class="go pl">Mix it</span></button>`).join('');
-    $('#results').innerHTML = (tr + pl) || `<p class="note">Nothing on Audius for "${esc(q)}". Try an artist name or a genre below.</p>`;
-  } catch (e) { $('#results').innerHTML = `<p class="note">Audius did not answer. Check your connection and search again.</p>`; }
-}
-$('#results').addEventListener('click', async e => {
-  const b = e.target.closest('.result'); if (!b) return;
-  if (b.dataset.t != null) go({ type: 'track', track: lastResults.tracks[+b.dataset.t] });
-  if (b.dataset.p != null) {
-    const p = lastResults.playlists[+b.dataset.p];
-    showBooth(); dj.ensureEngine(); logLine('sys', `Opening playlist "${p.name}"...`);
-    const tracks = await A.playlistTracks(p.id).catch(() => []);
-    await dj.start({ type: 'playlist', tracks: tracks.slice(0, 40), name: p.name, keepFirst: true });
-  }
-});
-
-async function go(seed) {
-  showBooth();
-  if (seed.type === 'track') logLine('you', `Start with ${seed.track.title}`);
-  else if (seed.type === 'genre') logLine('you', GENRES[seed.genre].label);
-  else if (seed.type === 'mood') logLine('you', MOODS[seed.mood].label);
-  else logLine('you', 'Surprise me');
-  await dj.start(seed);
-}
-
+// ---------- views ----------
 function showBooth() {
-  $('#home').hidden = true; $('#booth').hidden = false; $('#recBtn').hidden = false; window.scrollTo(0, 0);
-  $('#cmd').placeholder = 'Tell DJ Ski: switch to amapiano';
+  $('#home').hidden = true; $('#booth').hidden = false; $('#dock').hidden = false; $('#backToBooth').hidden = true;
+  document.body.classList.add('in-booth'); window.scrollTo(0, 0);
 }
-$('#newSetBtn').addEventListener('click', () => { $('#booth').hidden = true; $('#home').hidden = false; $('#recBtn').hidden = true; window.scrollTo(0, 0); });
-$('#brand').addEventListener('click', e => { e.preventDefault(); if (dj.running) { const h = $('#home').hidden; $('#home').hidden = !h; $('#booth').hidden = h; $('#recBtn').hidden = !h; } });
+function showHome() {
+  $('#booth').hidden = true; $('#home').hidden = false; $('#dock').hidden = true;
+  $('#backToBooth').hidden = !dj.running; document.body.classList.remove('in-booth'); window.scrollTo(0, 0);
+}
+$('#backToBooth').addEventListener('click', showBooth);
+$('#brand').addEventListener('click', e => { e.preventDefault(); if ($('#home').hidden) showHome(); else if (dj.running) showBooth(); });
 
-// ---------- tabs ----------
-document.querySelector('.tabs').addEventListener('click', e => {
-  const b = e.target.closest('[role=tab]'); if (!b) return;
-  document.querySelectorAll('.tabs [role=tab]').forEach(x => x.setAttribute('aria-selected', x === b));
-  $('#chat').hidden = b.dataset.tab !== 'chat'; $('#queuePanel').hidden = b.dataset.tab !== 'queue';
+// ---------- first-run guide ----------
+if (!localStorage.getItem('djski.guide')) $('#guide').hidden = false;
+$('#guideOk').addEventListener('click', () => { localStorage.setItem('djski.guide', '1'); $('#guide').hidden = true; });
+$('#showGuide').addEventListener('click', () => { $('#guide').hidden = false; $('#guide').scrollIntoView({ behavior: 'smooth' }); });
+if (native.isNative) $('#getApp')?.remove();
+
+// ---------- the big ask box ----------
+$('#askForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#ask').value.trim(); if (!v) { $('#ask').focus(); toast('Type a song, an artist or a vibe first.'); return; } $('#ask').value = ''; command(v); });
+$('#ask').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#askForm').requestSubmit(); } });
+$('#examples').addEventListener('click', e => { const b = e.target.closest('.ex'); if (b) command(b.textContent.trim()); });
+$('#quick').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  const [kind, key] = b.dataset.go.split(':');
+  if (kind === 'local') { openMine(); return; }
+  dj.ensureEngine(); showBooth(); logLine('you', b.querySelector('b').textContent);
+  dj.start(kind === 'genre' ? { type: 'genre', genre: key } : { type: 'mood', mood: key });
+});
+
+// ---------- commands (home box, dock, voice) ----------
+$('#dock').addEventListener('submit', e => { e.preventDefault(); const v = $('#cmd').value.trim(); if (!v) return; $('#cmd').value = ''; command(v); });
+
+async function command(text) {
+  dj.ensureEngine(); // unlock audio inside the tap
+  let intents = parseIntents(text);
+  const strong = ['set', 'queue', 'playlist', 'local', 'genre', 'mood', 'surprise', 'stop'];
+  if (!intents.some(i => strong.includes(i.type)) && gemini.on) {
+    const t = dj.A?.track;
+    const g = await geminiIntents(text, t ? `${t.title} by ${t.artist}` : 'nothing');
+    if (g && g.length) intents = g;
+  }
+  if (!dj.running) return startFrom(text, intents);
+  logLine('you', text);
+  if (!intents.length && text.split(' ').length <= 8 && !/\?$/.test(text)) intents = [{ type: 'queue', query: text, now: false }];
+  await dj.handle(intents, text);
+}
+
+// Starting a set from the home box: work out what to start with.
+async function startFrom(text, intents) {
+  const get = t => intents.find(i => i.type === t);
+  const minutes = get('minutes')?.minutes;
+  if (get('local')) { openMine(); return; }
+  if (get('stop')) return;
+  showBooth(); logLine('you', text);
+  const energy = get('energy');
+  const tune = () => { if (!energy) return; if (energy.delta > 0) { dj.energy = Math.max(dj.energy, 0.82); dj.crates = [S.CRATE_FOR[dj.genre] || 'afrobeats', 'hype']; } else { dj.energy = Math.min(dj.energy, 0.35); dj.crates = ['chill', dj.genre === 'rnb' || dj.genre === 'alte' ? 'rnb' : (S.CRATE_FOR[dj.genre] || 'rnb')]; } };
+  const s = get('set'), q = get('queue'), pl = get('playlist'), g = get('genre'), m = get('mood');
+  if (s) { await dj.mixThese(s.songs); if (minutes) dj.endAt = Date.now() + minutes * 60000; return; }
+  if (pl) { await dj.handle([pl]); if (minutes) dj.endAt = Date.now() + minutes * 60000; return; }
+  if (g || m) {
+    if (g) { dj.genre = g.genre; dj.genreMix = null; dj.energy = GENRES[g.genre].energy; }
+    // set the crates before the first dig so "amapiano party mix" starts hot
+    const seed = g ? { type: 'genre', genre: g.genre, minutes } : { type: 'mood', mood: m.mood, minutes };
+    seed.tune = tune;
+    await dj.start(seed); return;
+  }
+  if (get('surprise')) return dj.start({ type: 'surprise', minutes });
+  const query = q ? q.query : text;
+  logLine('sys', `Looking for "${query}"...`);
+  const res = await S.findSong(query);
+  if (res) return dj.start({ type: 'track', track: res.track, artist: res.artist, more: res.more, minutes });
+  if (energy) return dj.start({ type: energy.delta > 0 ? 'mood' : 'mood', mood: energy.delta > 0 ? 'hype' : 'chill', minutes });
+  logLine('dj', `I could not find "${query}". Check the spelling, or try a vibe like "amapiano party mix".`);
+  dj.running = false; renderNow();
+}
+
+// ---------- booth buttons ----------
+$('.controls').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'request') { openRequest(); return; }
+  const map = { skip: [{ type: 'skip' }], harder: [{ type: 'energy', delta: +0.2 }], chill: [{ type: 'energy', delta: -0.2 }], hype: [{ type: 'hypeme' }], stop: [{ type: 'stop' }] };
+  logLine('you', b.textContent.trim());
+  dj.handle(map[act], act);
+});
+
+// ---------- request a song ----------
+let reqList = [];
+function openRequest() { $('#reqDlg').showModal(); setTimeout(() => $('#reqQ').focus(), 50); }
+async function findRequest() {
+  const q = $('#reqQ').value.trim(); if (!q) return;
+  $('#reqResults').innerHTML = '<p class="note">Searching...</p>';
+  let list = await S.searchYouTube(q, 8);
+  if (!list.length) { const r = await S.findSong(q); list = r ? [r.track] : []; }
+  reqList = list;
+  $('#reqResults').innerHTML = list.map((t, i) => `<div class="result">${t.artSmall ? `<img src="${esc(t.artSmall)}" alt="" loading="lazy">` : '<span class="noart"></span>'}<span><b>${esc(t.title)}</b><small>${esc(t.artist)}${t.duration ? ' · ' + fmt(t.duration) : ''}</small></span><span class="r-acts"><button type="button" class="go" data-now="${i}">Play now</button><button type="button" class="go alt" data-next="${i}">Next</button></span></div>`).join('') || `<p class="note">Nothing found for "${esc(q)}". Try the artist name too.</p>`;
+}
+$('#reqFind').addEventListener('click', findRequest);
+$('#reqQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); findRequest(); } });
+$('#reqResults').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const now = b.dataset.now != null, t = reqList[+(now ? b.dataset.now : b.dataset.next)]; if (!t) return;
+  $('#reqDlg').close(); logLine('you', `${now ? 'Play now' : 'Play next'}: ${t.title}`);
+  if (!dj.running) { showBooth(); return dj.start({ type: 'track', track: t }); }
+  if (now) { dj.say(`Bringing in ${t.title} now.`, { force: true }); await dj.transitionTo({ track: t, pinned: true }, { style: 'echo' }); }
+  else { if (dj.B.track && !dj.trans) dj.B.stop(); dj.queue.unshift({ track: t, pinned: true }); dj.emit('queue'); dj.say(dj.persona.line('queued', t), { force: true }); }
+});
+
+// ---------- songs on the phone ----------
+function openMine() { renderMine(); $('#mineDlg').showModal(); }
+function renderMine() { const n = S.library.length; $('#mineCount').textContent = n ? `${n} song${n > 1 ? 's' : ''} ready.` : ''; $('#mixMine').disabled = !n; }
+$('#pickFiles').addEventListener('click', () => $('#fileIn').click());
+$('#pickFolder').addEventListener('click', () => $('#folderIn').click());
+for (const id of ['#fileIn', '#folderIn']) $(id).addEventListener('change', async e => {
+  const added = await S.addFiles(e.target.files); e.target.value = '';
+  renderMine(); toast(added.length ? `Added ${added.length} song${added.length > 1 ? 's' : ''}.` : 'No music files in that pick.');
+});
+$('#mixMine').addEventListener('click', () => {
+  $('#mineDlg').close(); dj.ensureEngine(); showBooth(); logLine('you', 'Mix my songs');
+  dj.start({ type: 'local', tracks: [...S.library] });
 });
 
 // ---------- chat log ----------
 function logLine(who, text) {
   const li = document.createElement('li'); li.className = who; li.textContent = text;
   const log = $('#log'); log.appendChild(li);
-  while (log.children.length > 120) log.firstChild.remove();
-  const box = $('#chat'); box.scrollTop = box.scrollHeight;
+  while (log.children.length > 40) log.firstChild.remove();
 }
 
-// ---------- commands ----------
-$('#dock').addEventListener('submit', async e => { e.preventDefault(); const v = $('#cmd').value.trim(); if (!v) return; $('#cmd').value = ''; await command(v); });
-async function command(text) {
-  logLine('you', text);
-  let intents = parseIntents(text);
-  if (!intents.length && gemini.on) {
-    logLine('sys', 'Thinking...');
-    const t = dj.A?.track; intents = (await geminiIntents(text, t ? `${t.title} by ${t.artist}, ${Math.round(dj.A.info?.bpm || 0)} BPM, genre ${dj.genre}, energy ${Math.round(dj.energy * 100)}%` : 'nothing')) || [];
-  }
-  if (!dj.running) {
-    showBooth(); dj.ensureEngine();
-    const g = intents.find(i => i.type === 'genre'), m = intents.find(i => i.type === 'mood'), q = intents.find(i => i.type === 'queue'), s = intents.find(i => i.type === 'set');
-    if (s) return dj.mixThese(s.songs);
-    if (q) { const t = await A.findSong(q.query); if (t) return dj.start({ type: 'track', track: t }); logLine('dj', `I could not find ${q.query} on Audius.`); return; }
-    if (g) return dj.start({ type: 'genre', genre: g.genre });
-    if (m) return dj.start({ type: 'mood', mood: m.mood });
-    if (intents.some(i => i.type === 'surprise' || i.type === 'energy')) return dj.start({ type: 'surprise' });
-    const t = await A.findSong(text); if (t) return dj.start({ type: 'track', track: t });
-    logLine('dj', 'Pick a genre or search a song to start the set.'); return;
-  }
-  dj.ensureEngine();
-  await dj.handle(intents, text);
-}
-
-// ---------- voice (push to talk) ----------
+// ---------- voice ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, listening = false, pressT = 0, heard = '';
-const micOn = on => { listening = on; $('#micBtn').classList.toggle('listening', on); dj.engine && dj.engine.duckFor(on); };
-// Android app: the WebView has no webkitSpeechRecognition, so use the phone's own speech recognizer.
+let rec = null, listening = false, pressT = 0, heard = '', micTarget = null;
+const micOn = on => { listening = on; for (const b of ['#micBtn', '#askMic']) $(b).classList.toggle('listening', on && micTarget === b); dj.engine && dj.duckFor(on); };
+const field = () => micTarget === '#askMic' ? $('#ask') : $('#cmd');
+function finishHeard(v) { v = (v || '').trim(); if (!v) return; field().value = ''; command(v); }
 async function startNativeListen() {
   if (listening) return;
   micOn(true); heard = '';
   const ok = await native.listen({
     lang: 'en-NG',
-    onText: t => { heard = t; $('#cmd').value = t; },
-    onEnd: t => { micOn(false); const v = (t || heard).trim(); if (v) { $('#cmd').value = ''; command(v); } },
-    onError: e => { micOn(false); if (e === 'not-allowed') toast('Allow the microphone to talk to DJ Ski.'); else if (e === 'unavailable') toast('No speech recognizer on this phone. Install or enable Google voice typing, or type your request.'); },
+    onText: t => { heard = t; field().value = t; },
+    onEnd: t => { micOn(false); finishHeard(t || heard); },
+    onError: e => { micOn(false); if (e === 'not-allowed') toast('Allow the microphone to talk to DJ Ski.'); else if (e === 'unavailable') toast('No speech recognizer on this phone. Turn on Google voice typing, or type instead.'); },
   });
   if (!ok) micOn(false);
 }
 function startListen() {
   if (native.isNative) { startNativeListen(); return; }
-  if (!SR) { toast('Voice commands need Chrome. Type your request instead.'); return; }
+  if (!SR) { toast('Talking needs Chrome. Type your request instead.'); return; }
   if (listening) return;
-  rec = new SR(); rec.lang = 'en-NG'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
-  heard = '';
-  rec.onresult = e => { heard = Array.from(e.results).map(r => r[0].transcript).join(' '); $('#cmd').value = heard; };
-  rec.onerror = e => { if (e.error === 'language-not-supported') { rec.lang = 'en-US'; } if (e.error === 'not-allowed') toast('Allow the microphone to talk to DJ Ski.'); };
-  rec.onend = () => { listening = false; $('#micBtn').classList.remove('listening'); dj.engine && dj.engine.duckFor(false); const v = heard.trim(); if (v) { $('#cmd').value = ''; command(v); } };
-  try { rec.start(); listening = true; $('#micBtn').classList.add('listening'); dj.engine && dj.engine.duckFor(true); } catch (e) { listening = false; }
+  rec = new SR(); rec.lang = 'en-NG'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false; heard = '';
+  rec.onresult = e => { heard = Array.from(e.results).map(r => r[0].transcript).join(' '); field().value = heard; };
+  rec.onerror = e => { if (e.error === 'not-allowed') toast('Allow the microphone to talk to DJ Ski.'); };
+  rec.onend = () => { micOn(false); finishHeard(heard); };
+  try { rec.start(); micOn(true); } catch (e) { listening = false; }
 }
 function stopListen() { if (native.isNative) { if (listening) native.stopListening(); return; } if (rec && listening) try { rec.stop(); } catch (e) {} }
-const mic = $('#micBtn');
-mic.addEventListener('pointerdown', e => { e.preventDefault(); pressT = Date.now(); if (listening) { stopListen(); return; } startListen(); });
-mic.addEventListener('pointerup', () => { if (Date.now() - pressT > 450) stopListen(); }); // hold = push-to-talk; short tap = listen until you pause
-mic.addEventListener('contextmenu', e => e.preventDefault());
+for (const id of ['#micBtn', '#askMic']) {
+  const mic = $(id);
+  mic.addEventListener('pointerdown', e => { e.preventDefault(); micTarget = id; pressT = Date.now(); if (listening) { stopListen(); return; } dj.ensureEngine(); startListen(); });
+  mic.addEventListener('pointerup', () => { if (Date.now() - pressT > 450) stopListen(); });
+  mic.addEventListener('contextmenu', e => e.preventDefault());
+}
 
-// ---------- mixer controls ----------
-$('#manualBtn').addEventListener('click', () => {
-  const on = !dj.manual; dj.setManual(on);
-  $('#manualBtn').setAttribute('aria-pressed', on); $('#manualBtn').textContent = on ? 'Manual' : 'Auto';
-  $('#xf').value = dj.cur === 0 ? 0 : 1000;
-});
-$('#xf').addEventListener('input', e => { if (!dj.manual) { dj.setManual(true); $('#manualBtn').setAttribute('aria-pressed', true); $('#manualBtn').textContent = 'Manual'; } dj.setCrossfader(e.target.value / 1000); });
-
-// ---------- queue ----------
-const ICON_UP = '<svg viewBox="0 0 24 24"><path d="m6 14 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const ICON_DN = '<svg viewBox="0 0 24 24"><path d="m6 10 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const ICON_X = '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+// ---------- now playing / up next ----------
+const SRC = { youtube: 'YouTube', audius: 'Audius', local: 'Your phone' };
+function renderNow() {
+  const a = dj.A, t = a && a.track;
+  $('#nowTitle').textContent = t ? t.title : (dj.running ? 'Getting the first song...' : 'Nothing playing');
+  $('#nowArtist').textContent = t ? t.artist : '';
+  $('#nowSrc').textContent = t ? (SRC[t.source] || '') : '';
+  $('#nowSrc').hidden = !t;
+  const img = $('#coverArt');
+  if (t && t.source !== 'youtube' && t.art) { if (img.getAttribute('src') !== t.art) img.src = t.art; } else img.removeAttribute('src');
+  renderScreens();
+}
+function renderScreens() {
+  if (!dj.dk) return;
+  const showing = [];
+  dj.dk.forEach((d, i) => {
+    const el = dj.screens[i];
+    const vis = d.kind === 'yt' && d.track && (i === dj.cur || (dj.trans && dj.trans.startedAt));
+    el.classList.toggle('parked', !vis);
+    el.classList.toggle('incoming', !!(vis && i !== dj.cur));
+    if (vis) showing.push(i);
+  });
+  const a = dj.A;
+  $('#cover').hidden = !!(a && a.kind === 'yt' && a.track);
+  $('#cover').classList.toggle('spinning', !!(a && a.playing && a.kind !== 'yt'));
+  $('#screens').classList.toggle('two', showing.length > 1);
+}
 function renderQueue() {
   const q = dj.queue;
-  $('#qCount').textContent = q.length ? `(${q.length})` : '';
-  $('#queue').innerHTML = q.map((it, i) => {
-    const t = it.track, info = it.info || t._info;
-    return `<li>${t.artSmall ? `<img src="${esc(t.artSmall)}" alt="" loading="lazy">` : '<span class="noart"></span>'}<span><b>${esc(t.title)}</b><small>${esc(t.artist)}${info ? ' · ' + Math.round(info.bpm) + ' BPM' : ''}${it.pinned ? ' · <span class="pinned">your pick</span>' : ''}</small></span><span class="q-actions"><button data-up="${i}" aria-label="Move up">${ICON_UP}</button><button data-dn="${i}" aria-label="Move down">${ICON_DN}</button><button data-rm="${i}" aria-label="Remove">${ICON_X}</button></span></li>`;
-  }).join('') || '<li><span></span><span><small>Digging for the next tracks...</small></span></li>';
+  $('#queue').innerHTML = q.slice(0, 5).map((it, i) => {
+    const t = it.track;
+    return `<li><span class="n">${i + 1}</span><span class="qt"><b>${esc(t.title)}</b><small>${esc(t.artist)}${it.pinned ? ' · <span class="pinned">your pick</span>' : ''}</small></span><button data-rm="${i}" aria-label="Remove ${esc(t.title)}"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></li>`;
+  }).join('') || `<li class="empty">${dj.running ? 'Picking the next songs...' : 'Nothing lined up.'}</li>`;
 }
-$('#queue').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.up) dj.moveQueue(+b.dataset.up, -1);
-  if (b.dataset.dn) dj.moveQueue(+b.dataset.dn, +1);
-  if (b.dataset.rm) dj.removeQueue(+b.dataset.rm);
-});
-
-// ---------- decks ----------
-function renderDecks() {
-  const st = dj.status();
-  st.decks.forEach((d, i) => {
-    const el = $('#deck' + i);
-    const t = d.track;
-    el.querySelector('.title').textContent = t ? t.title : 'Empty';
-    el.querySelector('.title').href = t ? t.link : 'https://audius.co';
-    el.querySelector('.artist').textContent = t ? t.artist : (i === st.cur ? '' : 'Next track loads here');
-    el.querySelector('.bpm').textContent = d.info ? `${Math.round(d.info.bpm * (d.rate || 1))} BPM${d.info.bpmSource === 'detected' ? ' (est.)' : ''}` : '';
-    const img = el.querySelector('.label-art');
-    if (t && t.art && img.getAttribute('src') !== t.art) img.src = t.art; else if (!t) img.removeAttribute('src');
-  });
-}
-function draw(canvas, d, active) {
-  const c = canvas.getContext('2d'); const W = canvas.width, H = canvas.height; c.clearRect(0, 0, W, H);
-  if (!d.track) { c.fillStyle = 'rgba(237,232,255,.15)'; c.fillRect(0, H / 2 - 1, W, 2); return; }
-  const n = 160, bw = W / n, dur = d.dur || 1, head = d.info && d.info.peaks;
-  const prog = d.t / dur;
-  for (let i = 0; i < n; i++) {
-    let v = d.peaks[i] || 0;
-    if (head && d.info.headSeconds) { const ts = i / n * dur; if (ts < d.info.headSeconds) v = Math.max(v, head[Math.floor(ts / d.info.headSeconds * head.length)] || 0); }
-    const h = Math.max(2, v * (H - 4));
-    c.fillStyle = i / n < prog ? (active ? '#F7C81E' : '#26B5A8') : (v ? 'rgba(237,232,255,.35)' : 'rgba(237,232,255,.12)');
-    c.fillRect(i * bw, (H - h) / 2, Math.max(1, bw - 1), h);
-  }
-  c.fillStyle = '#EDE8FF'; c.fillRect(prog * W - 1, 0, 2, H);
-}
-let lvl = 0;
+$('#queue').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) dj.removeQueue(+b.dataset.rm); });
 function renderTick() {
-  if (!dj.engine || $('#booth').hidden) return;
-  const st = dj.status();
-  st.decks.forEach((d, i) => {
-    const el = $('#deck' + i);
-    el.classList.toggle('spinning', d.playing);
-    el.classList.toggle('live', i === st.cur && !!d.track);
-    el.classList.toggle('incoming', i !== st.cur && !!d.track);
-    draw(el.querySelector('.wave'), d, i === st.cur);
-  });
-  lvl = lvl * 0.8 + Math.min(1, st.level * 3.2) * 0.2;
-  $('#energyLevel').style.width = (lvl * 100).toFixed(1) + '%';
-  $('#energyTarget').style.left = `calc(${(st.energy * 100).toFixed(1)}% - 1px)`;
-  if (!dj.manual) {
-    const g0 = st.decks[0].gain || 0, g1 = st.decks[1].gain || 0;
-    $('#xf').value = Math.round((g1 / Math.max(0.001, g0 + g1)) * 1000);
-  }
-  $('#transInfo').textContent = st.trans ? `${st.trans.style === 'blend' ? 'EQ blend' : st.trans.style === 'filter' ? 'Filter sweep' : 'Echo out'} ${Math.round(st.trans.progress * 100)}%` : dj.paused ? 'Paused' : dj.manual ? 'You have the fader' : `${dj.blendBars}-bar blends · ${GENRES[dj.genre]?.label || ''}`;
+  if ($('#booth').hidden || !dj.engine) return;
+  const a = dj.A;
+  if (!a || !a.track) { $('#prog').style.width = '0%'; $('#nowTime').textContent = ''; $('#nowNext').textContent = ''; return; }
+  const t = a.t, d = a.dur || 1;
+  $('#prog').style.width = Math.min(100, t / d * 100).toFixed(2) + '%';
+  $('#nowTime').textContent = `${fmt(t)} / ${fmt(d)}`;
+  const nx = dj.queue[0];
+  let s = '';
+  if (dj.trans) s = `Mixing into ${dj.B.track ? dj.B.track.title : 'the next song'}...`;
+  else if (dj.paused) s = 'Paused';
+  else if (!a.playing) s = 'Loading...';
+  else if (nx && dj.nextAt) s = dj.nextAt - t > 0 ? `Mixing into ${nx.track.title} in ${fmt(dj.nextAt - t)}` : `Mixing into ${nx.track.title}...`;
+  $('#nowNext').textContent = s;
+  if (dj.trans && !renderTick._t) { renderTick._t = 1; renderScreens(); } else if (!dj.trans && renderTick._t) { renderTick._t = 0; renderScreens(); }
 }
 
 function onEvent(type, data) {
   if (type === 'log') logLine(data.who, data.text);
   else if (type === 'queue') renderQueue();
-  else if (type === 'deck' || type === 'nowplaying') renderDecks();
+  else if (type === 'deck' || type === 'nowplaying' || type === 'screens' || type === 'started') { renderNow(); renderQueue(); }
+  else if (type === 'preparing' && (!dj.A.track || !dj.A.playing)) { renderNow(); $('#nowTitle').textContent = `Loading ${data.title}...`; $('#nowArtist').textContent = data.artist; }
   else if (type === 'tick') renderTick();
   else if (type === 'settings') syncSettings();
+  else if (type === 'pickfiles') openMine();
+  else if (type === 'stopped') { renderNow(); renderQueue(); showHome(); }
 }
-
-// ---------- recording ----------
-let recorder = null, chunks = [];
-$('#recBtn').addEventListener('click', () => {
-  if (!dj.engine || !dj.engine.webaudio) { toast('Recording needs audio processing, which this browser blocked.'); return; }
-  if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
-  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
-  if (!mime) { toast('This browser cannot record audio.'); return; }
-  chunks = [];
-  recorder = new MediaRecorder(dj.engine.recDest.stream, { mimeType: mime, audioBitsPerSecond: 192000 });
-  recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
-  recorder.onstop = () => {
-    const blob = new Blob(chunks, { type: mime }); const url = URL.createObjectURL(blob);
-    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-    const fname = `djski-mix-${stamp}.${mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm'}`;
-    if (native.isNative) native.saveBlob(blob, fname).then(u => toast(u ? 'Mix saved to Documents/DJski.' : 'Could not save the mix.')).catch(() => toast('Could not save the mix.'));
-    else { const a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); }
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    $('#recBtn').setAttribute('aria-pressed', 'false'); $('#recBtn').querySelector('span').textContent = 'Record mix';
-    const list = dj.history.slice(-30).map(t => `${t.artist} - ${t.title}`).join('; ');
-    logLine('sys', `Saved your mix (${(blob.size / 1e6).toFixed(1)} MB). Tracklist: ${list}. Credit the artists if you share it.`);
-  };
-  recorder.start(1000);
-  $('#recBtn').setAttribute('aria-pressed', 'true'); $('#recBtn').querySelector('span').textContent = 'Stop and save';
-  logLine('sys', 'Recording the master output.');
-});
 
 // ---------- settings ----------
 const dlg = $('#settings');
 function syncSettings() {
   document.querySelectorAll('#talkSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === dj.persona.talk));
   document.querySelectorAll('#blendSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === dj.blendBars));
+  document.querySelectorAll('#srcSeg button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'youtube') === S.prefs.youtube));
 }
-$('#settingsBtn').addEventListener('click', () => {
-  syncSettings();
-  $('#gemKey').value = gemini.key; $('#gemModel').value = localStorage.getItem('djski.geminiModel') || '';
-  const voices = ('speechSynthesis' in window) ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : [];
-  $('#voiceSel').innerHTML = voices.map(v => `<option value="${esc(v.name)}" ${dj.persona.voice && dj.persona.voice.name === v.name ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('') || '<option>Default voice</option>';
-  dlg.showModal();
-});
+$('#settingsBtn').addEventListener('click', () => { syncSettings(); $('#gemKey').value = gemini.key; dlg.showModal(); });
 $('#talkSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; dj.persona.talk = +b.dataset.v; localStorage.setItem('djski.talk', b.dataset.v); syncSettings(); });
 $('#blendSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; dj.blendBars = +b.dataset.v; localStorage.setItem('djski.blend', b.dataset.v); syncSettings(); });
-$('#saveSettings').addEventListener('click', () => {
-  gemini.key = $('#gemKey').value; gemini.model = $('#gemModel').value;
-  const name = $('#voiceSel').value; const v = ('speechSynthesis' in window) && speechSynthesis.getVoices().find(x => x.name === name);
-  if (v) { dj.persona.voice = v; localStorage.setItem('djski.voice', name); }
-  toast(gemini.on ? 'Saved. Gemini is on for free-form requests.' : 'Saved.');
-});
+$('#srcSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.prefs.youtube = b.dataset.v === 'youtube'; syncSettings(); });
+$('#saveSettings').addEventListener('click', () => { gemini.key = $('#gemKey').value; toast(gemini.on ? 'Saved. Gemini is on.' : 'Saved.'); });
 if (localStorage.getItem('djski.talk')) dj.persona.talk = +localStorage.getItem('djski.talk');
 if (localStorage.getItem('djski.blend')) dj.blendBars = +localStorage.getItem('djski.blend');
-if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', () => { const n = localStorage.getItem('djski.voice'); const v = n && speechSynthesis.getVoices().find(x => x.name === n); if (v) dj.persona.voice = v; });
 
 // ---------- PWA ----------
 let deferred = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#installBtn').hidden = false; });
 $('#installBtn').addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('#installBtn').hidden = true; });
-if ('serviceWorker' in navigator && !window.Capacitor) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && !native.isNative) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && dj.engine) dj.engine.resume(); });
 if ('mediaSession' in navigator) {
   try {
@@ -289,7 +271,7 @@ if ('mediaSession' in navigator) {
   } catch (e) {}
 }
 
-// ---------- Android app: keep the screen on and the mix alive in the background while a set plays ----------
+// ---------- Android app: keep the screen on and the set alive while it plays ----------
 if (native.isNative) {
   document.documentElement.classList.add('native');
   let lastTitle = '';
@@ -299,3 +281,4 @@ if (native.isNative) {
     if (on !== !!lastTitle || t !== lastTitle) { native.setPlaying(on, t); lastTitle = t; }
   }, 2000);
 }
+renderQueue();

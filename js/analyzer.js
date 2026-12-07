@@ -127,7 +127,14 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const round1 = v => Math.round(v * 10) / 10;
 const round2 = v => Math.round(v * 100) / 100;
 
+// YouTube audio cannot be read by the page, so there is no tempo or beat grid: DJ Ski fades these.
+export function ytGuess(track) {
+  const e = { hype: 0.85, amapiano: 0.65, owambe: 0.75, chill: 0.3, rnb: 0.4, alte: 0.35, afrohouse: 0.7, edm: 0.85, hiphop: 0.7, dancehall: 0.7, house: 0.75, afrobeats: 0.65 }[track.crate] ?? 0.6;
+  return { bpm: 0, yt: true, bpmSource: 'none', firstBeat: 0, audioStart: track.kind === 'video' ? 0 : 0.4, energy: e, loudness: null, peaks: null, guessed: true };
+}
+
 export function quickGuess(track) {
+  if (track.source === 'youtube') return ytGuess(track);
   // used before analysis finishes, or if it fails
   const bpm = track.tagBpm || 112;
   const moodE = { Energizing: 0.85, Aggressive: 0.9, Excited: 0.8, Upbeat: 0.75, Fiery: 0.85, Empowering: 0.7, Cool: 0.55, Easygoing: 0.4, Peaceful: 0.25, Romantic: 0.4, Sensual: 0.45, Sentimental: 0.35, Melancholy: 0.3, Brooding: 0.45, Defiant: 0.7, Rowdy: 0.85, Yearning: 0.35, Sophisticated: 0.5, Stirring: 0.6 }[track.mood] ?? 0.6;
@@ -140,7 +147,8 @@ export async function analyzeTrack(track, { timeout = 15000 } = {}) {
     const ctl = new AbortController();
     const to = setTimeout(() => ctl.abort(), timeout);
     try {
-      const ab = await fetchHead(track.id, ctl.signal);
+      if (track.source === 'youtube') return ytGuess(track);
+      const ab = track.file ? await track.file.slice(0, Math.min(track.file.size, 12_000_000)).arrayBuffer() : await fetchHead(track.id, ctl.signal);
       const audio = await getDecoder().decodeAudioData(ab);
       const ch0 = audio.getChannelData(0);
       let x = ch0;
@@ -151,6 +159,7 @@ export async function analyzeTrack(track, { timeout = 15000 } = {}) {
       // downsample to ~22 kHz for speed
       const sr = audio.sampleRate; const ds = sr > 30000 ? 2 : 1;
       if (ds > 1) { const y = new Float32Array(Math.floor(x.length / ds)); for (let i = 0; i < y.length; i++) y[i] = x[i * ds]; x = y; }
+      if (track.file && x.length > (sr / ds) * 50) x = x.subarray(0, Math.floor((sr / ds) * 50)); // first 50 s is enough
       const res = analyzeSamples(x, sr / ds, track.tagBpm);
       return res || quickGuess(track);
     } catch (e) {

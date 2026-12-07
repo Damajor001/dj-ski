@@ -2,6 +2,11 @@
   "appId": "com.skiii.djski",
   "appName": "DJ.ski",
   "webDir": "www",
+  "server": {
+    "url": "https://dj-ski.pages.dev/",
+    "androidScheme": "https",
+    "errorPath": "offline.html"
+  },
   "android": {
     "backgroundColor": "#16123A",
     "allowMixedContent": false,

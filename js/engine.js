@@ -6,7 +6,7 @@ const dB = v => Math.pow(10, v / 20);
 
 export class Deck {
   constructor(engine, name) {
-    this.engine = engine; this.name = name;
+    this.engine = engine; this.name = name; this.kind = 'audio';
     this.el = new Audio();
     this.el.crossOrigin = 'anonymous';
     this.el.preload = 'auto';
@@ -38,7 +38,7 @@ export class Deck {
   get dur() { return isFinite(this.el.duration) && this.el.duration > 0 ? this.el.duration : (this.track ? this.track.duration : 0); }
   load(track, info) {
     this.track = track; this.info = info; this.baseRate = 1; this.livePeaks = new Float32Array(160);
-    this.el.src = streamUrl(track.id);
+    this.el.src = track.src || streamUrl(track.id);
     this.el.playbackRate = 1;
     this.resetEq();
     return new Promise(resolve => {
@@ -51,7 +51,7 @@ export class Deck {
     });
   }
   async recover() {
-    if (!this.track || this._recovering) return;
+    if (!this.track || this._recovering || this.track.src) return;
     this._recovering = true;
     const at = this.el.currentTime, wasPlaying = !this.el.paused;
     await new Promise(r => setTimeout(r, 400));

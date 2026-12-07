@@ -43,6 +43,7 @@ export function normalize(t) {
   const art = t.artwork || {};
   return {
     id: t.id,
+    source: 'audius',
     title: cleanTitle(t.title),
     artist: (t.user && t.user.name || 'Unknown artist').trim(),
     handle: t.user && t.user.handle,

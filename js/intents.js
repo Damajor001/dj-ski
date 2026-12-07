@@ -17,10 +17,33 @@ export function parseIntents(raw) {
     const items = splitList(text.slice(text.length - m[1].length));
     if (items.length >= 2) return [{ type: 'set', songs: items }];
   }
-  if (/\bthen\b/.test(t) && /^(?:play|mix)\s/.test(t) && !matchGenre(t)) {
-    const items = text.replace(/^(play|mix)\s+/i, '').split(/\s+then\s+/i).map(s => s.trim()).filter(Boolean);
-    if (items.length >= 2) return [{ type: 'set', songs: items }];
+  // How long to play: "for 1 hour", "for 30 minutes"
+  let minutes = null;
+  m = t.match(/\bfor\s+(\d+(?:\.\d+)?|an?|one|two|three|half an?)\s*(hours?|hrs?|h|minutes?|mins?)\b/);
+  if (m) {
+    const n = { a: 1, an: 1, one: 1, two: 2, three: 3, 'half a': 0.5, 'half an': 0.5 }[m[1]] ?? parseFloat(m[1]);
+    minutes = Math.round(/^h/.test(m[2]) ? n * 60 : n);
+    t = t.replace(m[0], ' ').replace(/\s+/g, ' ').trim();
   }
+  const done = list => { if (minutes) list.push({ type: 'minutes', minutes }); return list; };
+
+  // "play X then Y", "Burna Boy then mix into Asake", "Rema -> Asake"
+  if (/\bthen\b|->|→/.test(t) && !(matchGenre(t) && t.split(' ').length <= 6 && !/^play\s/.test(t))) {
+    const body = text.replace(/\bfor\s+(\d+(?:\.\d+)?|an?|one|two|three|half an?)\s*(hours?|hrs?|h|minutes?|mins?)\b/i, ' ');
+    const items = body.replace(/^\s*(please\s+|abeg\s+|dj\s+|ski\s+)*(play|mix|start with|start)\s+/i, '')
+      .split(/\s+(?:and\s+)?then\s+|\s*(?:->|→)\s*/i)
+      .map(s => s.replace(/^(mix|blend|go|switch|move|transition)\s+(in)?to\s+|^(mix|blend|bring)\s+in\s+|^(play|mix|drop)\s+/i, '').replace(/[.!?]+$/, '').trim()).filter(s => s.length > 1);
+    if (items.length >= 2) return done([{ type: 'set', songs: items }]);
+  }
+
+  // Stop the whole set
+  if (/^(please\s+)?(stop|stop it|stop now|stop the (set|mix|party|dj)|end (the )?(set|mix|party)|that'?s all|we'?re done|turn it off|switch it off)[.!]*$/.test(t)) return [{ type: 'stop' }];
+  // Songs on this phone
+  if (/\b(my (own )?(songs|music|files|downloads|mp3s?)|songs on my phone|music on my phone|from my phone|local (songs|music|files))\b/.test(t)) return done([{ type: 'local' }]);
+  if (/\bhype me( up)?\b|\bhype us( up)?\b|\bgas me( up)?\b/.test(t)) push('hypeme');
+  // Playlists: "play the X playlist", "mix my party playlist"
+  m = t.match(/^(?:please\s+)?(?:play|mix|load|open|put on)\s+(?:the\s+|a\s+|my\s+|some\s+)?(.+?)\s+playlist\b/);
+  if (m) return done([{ type: 'playlist', query: m[1] + ' playlist' }]);
 
   // Shout-outs keep the name as typed
   m = text.match(/\b(?:shout ?out|shoutout|big up|greet|say hi to|hail)\s+(?:to\s+)?(.+?)(?:[.!?]|$)/i);
@@ -48,7 +71,7 @@ export function parseIntents(raw) {
   // Transport
   if ((/\bskip\b|^(next|next one|next song|next track)[.!]*$|\bnext (song|track|one),? (please|abeg)\b|\bchange (it|this|the song|am)\b|\bi don'?t like (this|it)\b|\bswitch (it|this) up\b|\bmove on\b/.test(t)) && !out.some(i => i.type === 'queue')) push('skip');
   if (/\b(run it back|rewind|pull ?up|wheel it|from the top|play (it|that|this) again|replay|one more time|again)\b/.test(t)) push('runback');
-  if (/\b(pause|hold on|stop the music|stop music)\b/.test(t)) push('pause');
+  if (/\b(pause|hold on)\b/.test(t)) push('pause');
   if (/\b(resume|continue|play on|unpause|carry go|keep going)\b/.test(t)) push('resume');
 
   // Genre switch (only when a genre is named and it's not a song queue)
@@ -57,7 +80,7 @@ export function parseIntents(raw) {
   for (const [k, md] of Object.entries(MOODS)) if (new RegExp('\\b' + md.label.toLowerCase() + '\\b').test(t) && !g) push('mood', { mood: k });
 
   // Energy / tempo
-  if (/\b(harder|more energy|turn (it )?up|hype|faster|speed (it )?up|go crazy|mad ?ness|scatter (the )?(place|floor|ground)|ginger|bang|bangers?|lit|heat|wake (us|them|everybody) up|party)\b/.test(t) && !/turn (it )?down/.test(t)) push('energy', { delta: +0.18 });
+  if (/\b(harder|more energy|turn (it )?up|hype(?! (me|us))|faster|speed (it )?up|go crazy|mad ?ness|scatter (the )?(place|floor|ground)|ginger|bang|bangers?|lit|heat|wake (us|them|everybody) up|party)\b/.test(t) && !/turn (it )?down/.test(t)) push('energy', { delta: +0.18 });
   if (/\b(slow (it )?down|calm|chill|relax|softer|mellow|slower|easy|cool (it )?down|take it down|bring it down)\b/.test(t)) push('energy', { delta: -0.18 });
 
   // Bass / EQ
@@ -83,15 +106,15 @@ export function parseIntents(raw) {
   if (/\b(riser|build ?up|build it up)\b/.test(t)) push('riser');
   if (/\b(what('?s| is) (this|playing|the song)|which song|song name|who (sang|is this))\b/.test(t)) push('whatsplaying');
   if (/\b(stop talking|shut up|be quiet|less talk|mic off|no talking|keep quiet)\b/.test(t)) push('talk', { level: 0 });
-  if (/\b(talk more|hype (us|me) up|more hype|mic on|talk to (us|me)|say something)\b/.test(t)) push('talk', { level: 2 });
+  if (/\b(talk more|more hype|mic on|talk to (us|me)|say something)\b/.test(t)) push('talk', { level: 2 });
   if (/\b(surprise me|anything|you choose|your choice|dj'?s choice)\b/.test(t)) push('surprise');
 
   // Bare "play X" with no other intent: treat as a song request
   if (!out.length) {
-    m = text.match(/(?:^|\b(?:abeg|please|pls|oya|yo|dj|ski|can you|could you)\s+)(?:play|put on|spin|give me|i want)\s+(.+?)[.!?]*$/i);
-    if (m) push('queue', { query: m[1].trim(), now: true });
+    m = t.match(/(?:^|\b(?:abeg|please|pls|oya|yo|dj|ski|can you|could you)\s+)(?:play|put on|spin|give me|i want|start with)\s+(?:me\s+)?(?:some\s+)?(.+?)[.!?]*$/i);
+    if (m && !/^(something|anything|music|songs?)$/.test(m[1])) push('queue', { query: m[1].trim(), now: true });
   }
-  return out;
+  return done(out);
 }
 
 export function splitList(s) {

@@ -1,31 +1,34 @@
 # DJ.ski
 
-An AI DJ that lives in your phone. Pick a song, a genre, a mood or a playlist and DJ Ski builds a nonstop, beat-matched set. Talk to the DJ mid-mix by typing or holding the mic.
+An AI DJ that lives in your phone. Tell DJ Ski what you want ("Play Burna Boy then mix into Asake", "amapiano party mix", "chill Afro R&B for 1 hour") and it plays it, then keeps the party going, mixing one song into the next. Steer it with big buttons (Skip, Harder, Chill, Hype me, Request song, Stop) or by typing / talking.
 
-Live: https://dj-ski.pages.dev/ (mirror: https://damajor001.github.io/dj-ski/)
+Live: https://dj-ski.pages.dev/ · Android app: https://dj-ski.pages.dev/download/ (file: https://dj-ski.pages.dev/djski.apk)
 
-Android app: https://dj-ski.pages.dev/download/ (direct file: https://dj-ski.pages.dev/djski.apk)
+## Where songs come from (v1.1)
+- **YouTube** (main catalogue): search goes through the `djski-api` Cloudflare Worker (`worker/worker.js`), which holds the YouTube Data API key as the encrypted secret `YT_KEY`. No key ships in the app or the site. Playback uses the official YouTube IFrame Player API (two players act as decks); nothing is downloaded or ripped. Genre crates come from popular YouTube playlists, cached for days.
+- **Your phone**: pick music files or a whole folder. These get the full Web Audio DJ engine: tempo detection, beat-matched blends, bass swaps, filter sweeps, echo outs.
+- **Audius**: free streams, also fully mixable; used automatically if YouTube is unavailable or its daily quota runs out.
 
-## What it does
-- **Endless sets** from Audius: genre and mood crates (Afrobeats, Amapiano, Afro house, Hip-hop, Dancehall, R&B, House, Alté, EDM, Owambe), a song to start from, an Audius playlist, or "Surprise me".
-- **Mixing engine (Web Audio)**: two decks, each with 3-band EQ, filters and an echo send. Tempo comes from Audius BPM tags, checked against a client-side beat detector run on the first ~35 s of each track, which also finds the first downbeat and skips silent intros. Next tracks are picked for close BPM, Camelot key and energy. Transitions start on phrase lines and run as EQ blends (bass swap), filter sweeps or echo-outs, tempo-matched within ±8 % and phase-locked while both decks play.
-- **DJ Ski persona**: spoken drops and track intros with the browser's speech voice, plus synthesized air horn, riser and impact FX (no samples).
-- **Commands** (text or voice): "play something harder", "slow it down", "switch to amapiano", "mix in Essence by Wizkid next", "drop the bass", "run it back", "skip", "more vocals", "shout out Tunde", "louder", "longer blends", "echo out", "what's playing", "stop talking", "mix these: song 1, song 2, song 3".
-- **Mix my songs**: list songs, DJ Ski finds them on Audius and orders them for smooth BPM and key flow.
-- **Booth UI**: spinning decks with cover art, waveform and progress, BPM, crossfader with manual override, room-energy meter, reorderable Up next list, chat log.
-- **Record** the master output and download it (WebM/Opus).
-- **Optional Gemini**: paste your own Google Gemini API key in Settings (stored only in localStorage) for free-form requests and fresher banter. Everything works without it.
-- **PWA**: installable, app shell works offline (music needs a connection).
+## How mixing works
+- YouTube does not let a page touch its audio, so YouTube songs blend with timed equal-power volume fades (6 to 16 s, earlier exit for music videos with long outros), a pre-buffered next song, and DJ Ski voice drops. No EQ or beat-matching on those, and the UI says so.
+- Phone songs and Audius tracks: two Web Audio decks with 3-band EQ, filters and echo; tempo from tags or a beat detector; phrase-aligned transitions.
 
-## Credits
-Music is streamed from the [Audius](https://audius.co) public API. Every track belongs to its artist; titles link back to the track on Audius.
-
-## Dev
-Plain ES modules, no build step. Serve the folder (`python3 -m http.server`) and open it. `tests/` holds the headless Playwright checks.
+## Worker API (`https://djski-api.oluwadamajor001.workers.dev`)
+`/search?q=` (videos, music category, embeddable + syndicated only, ranked: official audio/topic > official video; covers, sped-up, reactions pushed down) · `/search?q=&type=playlist` · `/playlist?id=` · `/crate?name=afrobeats|amapiano|owambe|chill|rnb|hype|...` · `/health` (units used today).
+Quota: YouTube gives 10,000 units a day. A new search costs 101 units, so about 90 new searches a day; repeats come from the cache (Cache API + KV `DJSKI_CACHE`, 7 days) and cost nothing. Playlists and crates cost 1 to 2 units per refresh. The worker stops at 9,500 units and the app falls back to Audius.
+Deploy: `PUT /accounts/:id/workers/scripts/djski-api` with `worker/meta.json` (keeps the `YT_KEY` secret binding).
 
 ## Android app (Capacitor)
-The APK bundles the whole web app (`www/`), so it opens without any web host; only the music streams need the internet (api.audius.co and its storage nodes).
-- `npm ci && npm run build:www && npx cap sync android` then `cd android && ./gradlew assembleRelease`.
-- Native extras (`js/native.js`, no-ops on the web): Android speech recognizer for voice commands, Android text-to-speech for DJ Ski's voice, keep-screen-on while a set plays, a media-playback foreground service (`DjPlaybackService`) so the mix keeps going with the screen off, and saving recorded mixes to Documents/DJski with a share sheet.
-- Release signing reads `android-keystore/keystore.properties` locally (not in git) or `DJSKI_KEYSTORE` / `DJSKI_KEYSTORE_PASSWORD` in CI. Keep the same key for every update.
-- `.github/workflows/android.yml` builds the APK on a manual run and uploads it as an artifact, and to a release when signed (add repo secrets `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASSWORD` so CI signs with the same key).
+Since 1.1 the app loads https://dj-ski.pages.dev inside the Capacitor WebView (`server.url`), so YouTube sees a normal https origin (no embed error 152/153 from a localhost origin) and web fixes reach the app without a new APK. `offline.html` shows when there is no connection.
+- `npm ci && npm run build:www && npx cap sync android`, then `cd android && DJSKI_VERSION_CODE=<n> DJSKI_VERSION_NAME=<x.y.z> ./gradlew assembleRelease`.
+- Release signing reads `android-keystore/keystore.properties` locally (not in git) or `DJSKI_KEYSTORE` / `DJSKI_KEYSTORE_PASSWORD` in CI. Keep the same key for every update. 1.0.0 = versionCode 1, 1.1.0 = versionCode 2.
+- Native extras (`js/native.js`, no-ops on the web): Android speech recognizer, Android text-to-speech for DJ Ski's voice, keep-screen-on, a media-playback foreground service.
+
+## Site build
+`scripts/build-site.sh` builds `dist/site` (web app + Capacitor runtime + APK + download page) for the Cloudflare Pages project `dj-ski` (direct upload).
+
+## Dev
+Plain ES modules, no build step. Serve the folder (`python3 -m http.server`) and open it. `tests/test_v2.py` is the headless check (home, text requests, buttons, request sheet, local-file mixing).
+
+## Credits
+Every song belongs to its artist. YouTube songs play in the official YouTube player; Audius tracks link back to Audius.
