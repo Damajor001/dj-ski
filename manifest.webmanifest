@@ -1,0 +1,17 @@
+{
+  "name": "DJ.ski",
+  "short_name": "DJ.ski",
+  "description": "Pick a vibe and DJ Ski mixes a nonstop set. Talk to the DJ mid-mix. Music from Audius.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16123A",
+  "theme_color": "#16123A",
+  "categories": ["music", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
