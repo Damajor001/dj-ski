@@ -26,6 +26,7 @@ function getDecoder() {
   return decoder;
 }
 async function fetchBytes(track, max, signal) {
+  if (track.prepare && (!track.file || track._prepOwner !== track)) await Promise.race([track.prepare(), new Promise((_, rej) => setTimeout(() => rej(new Error('prepare timeout')), 60000))]);
   if (track.file) return track.file.slice(0, Math.min(track.file.size, max)).arrayBuffer();
   const res = await fetch(streamUrl(track.id), { signal });
   if (!res.ok || !res.body) throw new Error('stream ' + res.status);
@@ -247,7 +248,7 @@ export async function analyzeTrack(track, { timeout = 15000 } = {}) {
     if (track.source === 'youtube') return ytGuess(track);
     const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), timeout);
     try {
-      const ab = await fetchBytes(track, track.file ? 3_000_000 : HEAD_BYTES, ctl.signal);
+      const ab = await fetchBytes(track, track.source === 'native' ? FULL_BYTES : track.file ? 3_000_000 : HEAD_BYTES, ctl.signal); // native files are fragmented MP4s: decode them whole
       const { x, sr } = await decodeMono(ab);
       return (await analyzeSamples(x, sr, track.tagBpm, { tagKey: track.key })) || quickGuess(track);
     } catch (e) { const g = quickGuess(track); g.error = String(e.message || e); return g; }

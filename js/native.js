@@ -16,6 +16,7 @@ const Awake = plugin('KeepAwake');
 const Playback = plugin('DjPlayback');
 const FS = plugin('Filesystem');
 const Share = plugin('Share');
+const Catalog = plugin('DjCatalog'); // only in builds that carry the in-app catalogue
 
 // ---------- voice commands (Android speech recognizer) ----------
 let srReady = null, partialSub = null, stateSub = null;
@@ -93,4 +94,4 @@ async function saveBlob(blob, name) {
   return uri;
 }
 
-export const native = { isNative, listen, stopListening, srAvailable, say, hush, hasTTS: !!TTS, setPlaying, media, onControl, keepAwake, saveBlob };
+export const native = { isNative, listen, stopListening, srAvailable, say, hush, hasTTS: !!TTS, setPlaying, media, onControl, keepAwake, saveBlob, catalogPlugin: Catalog };

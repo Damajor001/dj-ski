@@ -1,6 +1,8 @@
 // Where songs come from: YouTube (main catalogue, through the DJ.ski worker so no API key ships
 // in the app), Audius (free streams that keep playing with the screen off), and songs on the phone.
 import * as A from './audius.js';
+import * as N from './catalog.js';
+export const catalog = N;
 
 export const API = 'https://djski-api.oluwadamajor001.workers.dev';
 const PREF = 'djski.source';
@@ -114,6 +116,11 @@ export async function findAudiusMatch(q) {
 }
 export async function findSong(q, { allowYouTube = true } = {}) {
   q = q.replace(/\b(the song|song|track)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  if (N.ok()) { // in-app catalogue first: fully mixable, keeps playing with the screen off
+    const list = await N.search(q, 8);
+    const top = list.find(t => !JUNK.test(t.title) || JUNK.test(q)) || list[0];
+    if (top) return { track: top, artist: false, more: list.filter(t => t !== top).slice(0, 5) };
+  }
   const [aud, res] = await Promise.all([findAudiusMatch(q).catch(() => null), allowYouTube ? search(q) : Promise.resolve({ tracks: [] })]);
   const yt = res.tracks[0];
   // An Audius upload wins only if it is the same song YouTube thinks was asked for (or YouTube has nothing).

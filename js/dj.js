@@ -227,6 +227,15 @@ export class DJ {
       for (const a of (this.vibe.similar || []).slice(0, 6)) jobs.push(take(A.searchTracks(a, { limit: 15 }), this.genre, 1.5));
       for (const q of (this.vibe.queries || []).slice(0, 3)) jobs.push(take(A.searchTracks(q, { limit: 30 }), this.genre, 1));
     }
+    if (S.catalog.ok() && this.vibe) { // in-app catalogue first: the seed's similar artists, their real songs
+      const nat = (q, w) => jobs.push(S.catalog.search(q, 6).then(r => r.map(t => ({ ...t, _g: this.genre, _w: w }))).catch(() => []));
+      for (const a of (this.vibe.similar || []).slice(0, 6)) nat(a, 3);
+      for (const q of (this.vibe.queries || []).slice(0, 2)) nat(q, 2.5);
+      if (this.seed && this.seed.track && !this._seedDugN) { this._seedDugN = true; nat(this.seed.track.artist, 3); }
+    } else if (S.catalog.ok() && !this._genreDugN) {
+      this._genreDugN = true; const g = GENRES[this.genre];
+      if (g) for (const q of shuffle([...g.q]).slice(0, 3)) jobs.push(S.catalog.search(q, 8).then(r => r.map(t => ({ ...t, _g: this.genre, _w: 2.5 }))).catch(() => []));
+    }
     if (this.seed && this.seed.track && !this._seedDug) { this._seedDug = true; jobs.push(take(A.searchTracks(this.seed.track.artist, { limit: 20 }), this.genre, 2)); }
     return (await Promise.all(jobs)).flat();
   }
@@ -236,7 +245,7 @@ export class DJ {
     const info = t._info || quickGuess(t);
     const recent = this.history.slice(-5).map(h => S.norm(h.artist).split(' ')[0]);
     let s = 0;
-    if (ref && ref.bpm && info.bpm) { const tm = tempoMatch(ref.bpm, 1, info.bpm); s -= tm.d * 110; if (tm.d > 0.045) s -= 3; if (tm.d > 0.08) s -= 8; } // must beat-match; small stretches sound best
+    if (ref && ref.bpm && info.bpm && !(t.source === 'native' && info.guessed)) { const tm = tempoMatch(ref.bpm, 1, info.bpm); s -= tm.d * 110; if (tm.d > 0.045) s -= 3; if (tm.d > 0.08) s -= 8; } // must beat-match; small stretches sound best
     if (ref && ref.key && (info.key || t.key)) s -= keyDistance(ref.key, info.key || t.key) * 0.8; // harmonic: neighbours on the Camelot wheel
     s -= Math.abs(info.energy - this.target) * 6;                                                 // the room's energy
     const keys = this.genreMix || [this.genre];
@@ -271,7 +280,7 @@ export class DJ {
       if (rethinkUnpinned) this.queue = this.queue.filter((q, i) => q.pinned || (i === 0 && this.B && this.B.track === q.track));
       if (this.pool.filter(t => !this.played.has(t.id)).length < 10) await this.refillPool(true);
       // quick-analyse a handful of candidates so tempo/key/energy choices use real numbers
-      const top = this.pool.filter(t => !this.played.has(t.id) && !t._info).slice(0, 8);
+      const top = this.pool.filter(t => !this.played.has(t.id) && !t._info && t.source !== 'native').slice(0, 8); // native songs are fetched only once queued
       await Promise.all(top.map(t => analyzeTrack(t).then(i => { t._info = i; }).catch(() => {})));
       while (this.queue.length < 3) {
         const last = this.queue.length ? this.queue[this.queue.length - 1] : null;
@@ -661,7 +670,7 @@ export class DJ {
   }
 
   stop(quiet) {
-    this.session++; this.running = false; this.paused = false; this.trans = null; this.plan = null; this.endAt = 0; this._ending = false; this.localMode = false; this._seedDug = false;
+    this.session++; this.running = false; this.paused = false; this.trans = null; this.plan = null; this.endAt = 0; this._ending = false; this.localMode = false; this._seedDug = false; this._seedDugN = false; this._genreDugN = false;
     if (this.dk) for (const d of this.dk) if (d.track) { d.resetEq(); d.stop(); }
     this.queue = []; this.pool = [];
     this.emit('queue'); this.emit('deck'); this.emit('stopped');

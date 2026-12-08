@@ -16,6 +16,7 @@ const dj = new DJ(onEvent);
 dj.screens = [$('#screen0'), $('#screen1')];
 window.__dj = dj; window.__S = S;
 if (native.isNative) document.documentElement.classList.add('native');
+if (S.catalog.available) { $('#honest').textContent = 'Every song gets a full DJ mix: matched tempo, locked beats, bass swaps, filter sweeps, and it keeps playing with the screen off.'; $('#cmd').placeholder = 'Play Asake Lonely at the Top'; }
 
 // ---------- views ----------
 function showSet(on) { $('#start').hidden = on; $('#set').hidden = !on; $('#live').hidden = !on; if (on) window.scrollTo(0, 0); }
@@ -94,9 +95,10 @@ $('#reqBtn').addEventListener('click', openRequest);
 async function findRequest() {
   const q = $('#reqQ').value.trim(); if (!q) return;
   $('#reqResults').innerHTML = '<p class="note">Searching...</p>';
-  const [aud, yt] = await Promise.all([S.audiusSearch(q, 12), S.search(q)]);
+  const inApp = S.catalog.ok(); // builds with the in-app catalogue: its songs are fully mixable, so no fade-only list
+  const [aud, yt, nat] = await Promise.all([S.audiusSearch(q, 12), inApp ? Promise.resolve({ tracks: [] }) : S.search(q), inApp ? S.catalog.search(q, 10) : Promise.resolve([])]);
   const words = S.norm(q).split(' ').filter(w => w.length > 1);
-  const mix = aud.filter(t => words.every(w => S.norm(t.title + ' ' + t.artist).includes(w)) && t.duration >= 100).slice(0, 6);
+  const mix = nat.concat(aud.filter(t => words.every(w => S.norm(t.title + ' ' + t.artist).includes(w)) && t.duration >= 100).slice(0, nat.length ? 3 : 6));
   reqList = mix.concat(yt.tracks.slice(0, 10).map(t => ({ ...t, requested: true })));
   const row = (t, i) => `<div class="result">${t.artSmall ? `<img src="${esc(t.artSmall)}" alt="" loading="lazy">` : '<span class="noart"></span>'}<span><b>${esc(t.title)}</b><small><span class="mk ${t.source === 'youtube' ? 'yt' : ''}">${t.source === 'youtube' ? 'Fade only' : 'Mixable'}</span>${esc(t.artist)}${t.duration ? ' · ' + fmt(t.duration) : ''}</small></span><span class="r-acts"><button type="button" class="go" data-now="${i}">Play</button><button type="button" class="go alt" data-next="${i}">Next</button></span></div>`;
   let html = '';
@@ -149,7 +151,7 @@ $('#micBtn').addEventListener('pointerup', () => { if (Date.now() - pressT > 450
 $('#micBtn').addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- the booth display ----------
-const SRC = { youtube: 'Requested · fade only', audius: 'Mixable', local: 'Your phone' };
+const SRC = { youtube: 'Requested · fade only', audius: 'Mixable', native: 'Mixable', local: 'Your phone' };
 function renderNow() {
   const a = dj.A, t = a && a.track;
   $('#nowTitle').textContent = t ? t.title : (dj.running ? 'Getting the first song...' : 'Nothing playing');

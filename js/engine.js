@@ -37,8 +37,10 @@ export class Deck {
   get playing() { return !!this.track && !this.el.paused; }
   get t() { return this.el.currentTime || 0; }
   get dur() { return isFinite(this.el.duration) && this.el.duration > 0 ? this.el.duration : (this.track ? this.track.duration : 0); }
-  load(track, info) {
+  async load(track, info) {
     this.track = track; this.info = info; this.baseRate = 1; this.livePeaks = new Float32Array(160);
+    track._deck = this;
+    if (track.prepare) { try { await track.prepare(); } catch (e) { this.lastError = 'could not fetch the song'; return false; } if (this.track !== track) return false; }
     this.el.src = track.src || blobUrl(track.id) || streamUrl(track.id); // a fully downloaded song plays from memory: no second download, instant seeks
     this.el.playbackRate = 1;
     this.resetEq();
@@ -52,7 +54,7 @@ export class Deck {
     });
   }
   async recover() {
-    if (!this.track || this._recovering || this.track.src || this.el.src.startsWith('blob:')) return;
+    if (!this.track || this._recovering || this.track.src || this.track.source === 'native' || this.el.src.startsWith('blob:')) return;
     this._recovering = true;
     const at = this.el.currentTime, wasPlaying = !this.el.paused;
     await new Promise(r => setTimeout(r, 400));
